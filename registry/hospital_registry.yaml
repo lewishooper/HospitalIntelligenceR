@@ -234,6 +234,50 @@ hospitals:
       manual_override: no
       override_reason: ''
       needs_review: no
+- FAC: '600'
+  name: ATIKOKAN GENERAL HOSPITAL
+  hospital_type: Small Hospital
+  base_url: ''
+  base_url_validated: no
+  robots_allowed: no
+  last_validated: '2026-07-12'
+  leadership_url: ''
+  notes: Added from legacy corpus. No longer publishes board minutes; present in legacy
+    data only. base_url and leadership_url need validation.
+  status:
+    strategy:
+      last_search_date: ''
+      content_url: ''
+      content_type: ''
+      local_folder: ''
+      local_filename: ''
+      last_extraction_date: ''
+      extraction_status: pending
+      manual_override: no
+      override_reason: ''
+      needs_review: yes
+    foundational:
+      last_extraction_date: ''
+      extraction_status: pending
+      manual_override: no
+      override_reason: ''
+      needs_review: yes
+    executives:
+      last_extraction_date: ''
+      extraction_status: pending
+      manual_override: no
+      override_reason: ''
+      needs_review: yes
+    board:
+      minutes_found: 'N'
+      minutes_url: ''
+      access_flag: withdrawn
+      last_extraction_date: ''
+      extraction_status: legacy_only
+      manual_override: no
+      override_reason: Hospital previously published board minutes but no longer does.
+        Legacy corpus holds 29 documents.
+      needs_review: yes
 - FAC: '606'
   name: BARRIE ROYAL VICTORIA REG HC
   hospital_type: Large Community Hospital
@@ -669,8 +713,9 @@ hospitals:
   name: Cornwall Hospital  CORNWALL HOTEL DIEU
   hospital_type: Small Hospital
   governance:
-    partnership_facs: ['967']
-    partnership_notes: 'Joint board with FAC 967 Cornwall Community. Defer to FAC 967 for minutes analysis.'
+    partnership_facs: '967'
+    partnership_notes: Joint board with FAC 967 Cornwall Community. Defer to FAC 967
+      for minutes analysis.
   base_url: https://www.cornwallhospital.ca
   base_url_validated: yes
   robots_allowed: yes
@@ -708,7 +753,7 @@ hospitals:
       needs_review: no
     board:
       minutes_found: 'Y'
-      board_highlights_format: true
+      board_highlights_format: yes
       minutes_url: https://www.cornwallhospital.ca/en/BoardofDirectors
       access_flag: public
       minutes_partners: '967'
@@ -2120,13 +2165,14 @@ hospitals:
       needs_review: no
     board:
       minutes_found: 'Y'
-      minutes_url: 'https://www.hdgh.org/hdghdirectors'   # real URL for 927
-      scrape_status: 'waf_blocked'
-      access_flag: 'public_waf_blocked'
+      minutes_url: https://www.hdgh.org/hdghdirectors
+      scrape_status: waf_blocked
+      access_flag: public_waf_blocked
       last_extraction_date: ''
       extraction_status: pending
       manual_override: yes
-      override_reason: 'WAF blocks automated scraping; minutes publicly accessible via browser'
+      override_reason: WAF blocks automated scraping; minutes publicly accessible
+        via browser
       needs_review: yes
 - FAC: '719'
   name: MANITOUWADGE SANTE MANITOUWADGE
@@ -3433,7 +3479,6 @@ hospitals:
     board:
       minutes_found: 'Y'
       minutes_url: http://lwdh.on.ca/index.php/resources/new-documents/board-of-directors/meeting-minutes
-      
       access_flag: public
       last_extraction_date: ''
       extraction_status: pending
@@ -4507,13 +4552,14 @@ hospitals:
       needs_review: no
     board:
       minutes_found: 'Y'
-      minutes_url: 'https://www.wrh.on.ca/WRHBoardMeetings'   #
-      scrape_status: 'waf_blocked'
-      access_flag: 'public_waf_blocked'
+      minutes_url: https://www.wrh.on.ca/WRHBoardMeetings
+      scrape_status: waf_blocked
+      access_flag: public_waf_blocked
       last_extraction_date: ''
       extraction_status: pending
       manual_override: yes
-      override_reason: 'WAF blocks automated scraping; minutes publicly accessible via browser'
+      override_reason: WAF blocks automated scraping; minutes publicly accessible
+        via browser
       needs_review: yes
 - FAC: '935'
   name: Thunder Bay Regional Health Sciences Centre
@@ -5594,8 +5640,9 @@ hospitals:
   name: SARNIA BLUEWATER HEALTH
   hospital_type: Large Community Hospital
   governance:
-    partnership_facs: ['644']
-    partnership_notes: 'Joint board with FAC 644 Cornwall Hotel Dieu. Primary FAC for minutes analysis.'
+    partnership_facs: '644'
+    partnership_notes: Joint board with FAC 644 Cornwall Hotel Dieu. Primary FAC for
+      minutes analysis.
   base_url: https://www.bluewaterhealth.ca
   base_url_validated: no
   robots_allowed: no
@@ -5628,14 +5675,15 @@ hospitals:
       needs_review: no
     board:
       minutes_found: 'Y'
-      minutes_url: 'https://bluewaterhealth.ca/about-us/board-of-directors/board-meetings/'   # 
-      board_highlights_format: true
-      scrape_status: 'waf_blocked'
-      access_flag: 'public_waf_blocked'
+      minutes_url: https://bluewaterhealth.ca/about-us/board-of-directors/board-meetings/
+      board_highlights_format: yes
+      scrape_status: waf_blocked
+      access_flag: public_waf_blocked
       last_extraction_date: ''
       extraction_status: pending
       manual_override: yes
-      override_reason: 'WAF blocks automated scraping; minutes publicly accessible via browser'
+      override_reason: WAF blocks automated scraping; minutes publicly accessible
+        via browser
       needs_review: yes
 - FAC: '967'
   name: CORNWALL COMMUNITY
