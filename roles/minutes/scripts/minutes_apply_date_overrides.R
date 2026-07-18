@@ -10,7 +10,7 @@
 # Override source of truth: analysis/data/minutes_date_overrides.csv
 #   columns: fac, filename, corrected_date (YYYY-MM-DD), reason
 #   Tracked as a curated asset (like minutes_nodate_review.csv). One row per
-#   correction. Add rows here as new source-misdated docs are found.
+#   correction. Add rows here a new source-misdated docs are found.
 #
 # Effect per matched row:
 #   meeting_date   <- corrected_date
