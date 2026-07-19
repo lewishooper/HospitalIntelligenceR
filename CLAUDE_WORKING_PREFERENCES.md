@@ -106,7 +106,7 @@ once" — prefer targeted, testable changes.
 - Exception: session summaries and working notes when specifically requested
 - When documentation is produced, it goes into the appropriate `docs/` subfolder
   (`programming_reference/` for technical reference, `writing_and_research/` for
-  narratives and writing aids, `session_summaries/` for session records)
+  narratives and writing aids, `SessionSummaries/` for session records)
 
 ### File Versioning Convention
 
@@ -177,9 +177,9 @@ uploading revised documents at session end (per the session end checklist).
 
 ### Session Summaries
 Session summaries are always `.md` files. Use the template at
-`docs/session_summaries/session_summary_template.md` (knowledge repository).
+`docs/SessionSummaries/session_summary_template.md` (knowledge repository).
 Filename convention: `SessionSummary[MonthDDYYYY].md`. Upload to the knowledge
-repository and commit to `docs/session_summaries/` on GitHub at session end.
+repository and commit to `docs/SessionSummaries/` on GitHub at session end.
 See Section 14 for full standards.
 
 ---
@@ -266,7 +266,7 @@ HospitalIntelligenceR/
 │   ├── programming_reference/   # Technical orientation documents
 │   ├── writing_and_research/    # Narratives, style guide, writing aids
 │   ├── prompts/                 # Tracked analytical prompt assets
-│   └── session_summaries/       # Per-session markdown summaries
+│   └── SessionSummaries/       # Per-session markdown summaries
 └── dev/            # Scratch/sandbox — gitignored
 ```
 
@@ -434,7 +434,7 @@ malformed summary forces the next session to reconstruct context from scratch.
   - Two sessions in one day: append `_AM` / `_PM`
 
 ### Template
-The template lives at `docs/session_summaries/session_summary_template.md` on
+The template lives at `docs/SessionSummaries/session_summary_template.md` on
 the local system and in GitHub. Claude reads it from the knowledge repository.
 If it is not found there, flag it at session startup. Do not invent a new
 structure.
@@ -456,7 +456,71 @@ Required order:
 
 ### At session end
 - Upload to Claude Project knowledge repository
-- Commit to `docs/session_summaries/` on GitHub
+
+- Commit to `docs/SessionSummaries/` on GitHub
+
+- Obsidian Frontmatter
+
+  Session summaries are filed in Obsidian in addition to GitHub. Every session summary carries a YAML frontmatter block so summaries can be filtered and sorted as Obsidian properties rather than read serially.
+
+  #### The block
+
+  ```yaml
+  ---
+  project: HospitalIntelligenceR
+  workstream: [minutes]
+  stage: [cleanup, infrastructure]
+  type: daily-summary
+  date: 2026-07-18
+  ---
+  ```
+
+  **Mechanical rules:**
+
+  - The frontmatter is the **literal first content in the file** — line 1 is `---`, with no blank line and no title above it. It sits above the "Next Session — Start Here" block and does not disturb the required section order set out above.
+  - **Never delivered inside a code fence.** A fenced block lands in the file as body text and Obsidian will not parse it as properties. Session summaries are delivered as downloadable `.md` files so the fence question does not arise.
+  - `date` is **ISO format** (`YYYY-MM-DD`), consistent with date handling project-wide. Obsidian types this as a Date property and sorts on it.
+  - `workstream` and `stage` are **list-valued**, even when only one value applies. Sessions routinely span two stages, and a consistent type keeps Dataview queries simple.
+
+  #### `workstream` — controlled vocabulary
+
+  `strategy` · `minutes` · `hit` · `executives` · `foundational` · `cihi` · `cross-role`
+
+  These are the role folders under `roles/`, plus `cross-role` for governance and infrastructure sessions that do not belong to a single role. **The values are bare role names — never numbered.** Numbering encodes a sequence that does not exist: roles are built in whatever order the roadmap requires, and renumbering would silently invalidate every summary already filed. Because the vocabulary is the folder set, it cannot drift without the repository drifting with it.
+
+  #### `stage` — controlled vocabulary
+
+  Typical order of first passage through a corpus, **not** a state machine. `cleanup` recurs long after `inferential` has begun; `infrastructure` sits outside the sequence entirely.
+
+  | Stage            | Meaning                                                      |
+  | ---------------- | ------------------------------------------------------------ |
+  | `scrape`         | Acquiring documents from outside the project — crawling, fetching, URL resolution, robots.txt and manual overrides, staging legacy files. Registry work driving scrape targets belongs here. **Test:** does the session change which files exist on disk? |
+  | `extraction`     | Turning acquired documents into structured fields — OCR, text and date extraction, LLM classification runs, pulling directions out of plans. The corpus does not change; what is known about each document does. Model-selection validation testing sits here. |
+  | `cleanup`        | Correcting or reconciling what extraction produced, **within a single corpus** — deduplication, date overrides, manual review queues, corpus exclusions, canonical-record decisions. The stage most likely to recur years later. |
+  | `linkage`        | Joining **across** corpora or to external data — minutes to strategy (W6A/W6B), HIT to strategy, CIHI to anything. Distinguished from cleanup by crossing a boundary: cleanup makes one dataset internally sound, linkage makes two datasets speak to each other. |
+  | `descriptive`    | Characterising what the data **is** — counts, coverage, distributions, completeness, time spans, per-hospital and per-type breakdowns. Claims about the dataset, not about hospitals. |
+  | `inferential`    | Claims about **hospitals**, drawn from the data — trends, type-group comparisons, associations, convergence arguments; anything carrying an implicit "because" or "therefore." |
+  | `writing`        | Prose for external readers — paper drafts, revisions, reviewer responses, practitioner narratives, abstracts. Under the two-pass narrative model a session is often `inferential` **and** `writing`. |
+  | `infrastructure` | The project's machinery rather than its data — governance documents, `PROJECT_STATE.md` restructuring, standards docs, folder conventions, core module changes, GitHub and Obsidian conventions. |
+
+  **Descriptive vs. inferential — tiebreaker.** If the sentence you would write is about the *data* ("we hold 3,386 documents covering 2009–2025"), it is `descriptive`. If it is about *hospitals* ("teaching hospitals converged on innovation language after 2015"), it is `inferential`. Counting distinct strategic directions is descriptive; concluding that Ontario hospitals are strategically indistinguishable is inferential.
+
+  #### Boundary rules
+
+  1. **Script-building takes the stage of what the script does**, not `infrastructure`. Writing `minutes_dedup_resolver.R` is `cleanup`. `infrastructure` is reserved for machinery not tied to a particular corpus.
+  2. **Design discussion counts as its own stage.** A session spent deciding the deduplication rule without writing code is still `cleanup` — the decision is the work, consistent with the project's design-before-coding practice.
+
+  #### Linking to papers
+
+  Papers are **not** a frontmatter field. When a session touches a paper on the publication roadmap, link it by name in the summary body:
+
+  ```markdown
+  [[Paper 2 — Strategy and Board Decisions]]
+  ```
+
+  Obsidian accumulates backlinks automatically, so the paper's note shows every session that fed it in date order, with no field to maintain and no query to write. A link written in the sentence where the paper is already under discussion is more reliable than a field populated at session end.
+
+  *Revisit if the backlink list becomes noisy — a `paper:` property can be added retrospectively without disturbing existing notes.*
 
 ---
 
