@@ -5639,10 +5639,6 @@ hospitals:
 - FAC: '966'
   name: SARNIA BLUEWATER HEALTH
   hospital_type: Large Community Hospital
-  governance:
-    partnership_facs: '644'
-    partnership_notes: Joint board with FAC 644 Cornwall Hotel Dieu. Primary FAC for
-      minutes analysis.
   base_url: https://www.bluewaterhealth.ca
   base_url_validated: no
   robots_allowed: no
@@ -5729,6 +5725,7 @@ hospitals:
       access_flag: public
       last_extraction_date: ''
       extraction_status: pending
+      minutes_partners: 644
       manual_override: no
       override_reason: ''
       needs_review: no
