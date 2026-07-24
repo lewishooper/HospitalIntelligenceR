@@ -251,14 +251,23 @@ classify_link <- function(href, link_text) {
   text_lower <- str_to_lower(link_text)
   combined   <- paste(href_lower, text_lower)
   
+  has_minutes <- str_detect(combined, "minutes?")
+  
+  # "agenda" alone -> standalone agenda, exclude as before.
+  # "agenda" together with "minutes" -> combined package, do not exclude on
+  # this term. All other exclude keywords are untouched.
+  effective_exclude_keywords <- if (has_minutes) {
+    setdiff(MINUTES_CONFIG$exclude_keywords, "agenda")
+  } else {
+    MINUTES_CONFIG$exclude_keywords
+  }
+  
   has_include <- any(str_detect(combined, MINUTES_CONFIG$include_keywords))
-  has_exclude <- any(str_detect(combined, MINUTES_CONFIG$exclude_keywords))
+  has_exclude <- any(str_detect(combined, effective_exclude_keywords))
   
   if (has_exclude) return(FALSE)
-  # If no include signal but also no exclude, pass it through (neutral — be inclusive)
   TRUE
 }
-
 # ── Date inference ─────────────────────────────────────────────────────────────
 # Attempts to extract a date from: (1) href, (2) link text
 # Tries patterns in descending specificity — stops at first match.

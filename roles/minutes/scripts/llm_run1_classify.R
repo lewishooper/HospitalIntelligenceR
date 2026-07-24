@@ -57,7 +57,7 @@ MAX_WORDS    <- 700L
 
 # Set RESUME <- TRUE to skip already-processed documents and continue a
 # previously interrupted run.
-RESUME       <- FALSE
+RESUME       <- TRUE
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -338,6 +338,9 @@ log_info("Index: %d total rows", nrow(index))
 missing_files <- index |> filter(!file.exists(local_path))
 corpus        <- index |> filter(file.exists(local_path))
 
+TARGET_FAC <- NULL
+corpus <- corpus |> filter(fac == TARGET_FAC)
+
 if (nrow(missing_files) > 0) {
   log_warning("%d files in index not found on disk — writing to %s",
               nrow(missing_files), MISSING_FILE)
@@ -348,7 +351,7 @@ log_info("Corpus: %d files present on disk", nrow(corpus))
 
 # ── Resume: skip already-processed documents ──────────────────────────────────
 if (RESUME && file.exists(RESULTS_FILE)) {
-  already_done <- read.csv(RESULTS_FILE, stringsAsFactors = FALSE)
+  already_done <- read.csv(RESULTS_FILE, stringsAsFactors = FALSE) |> mutate(fac = as.character(fac))
   corpus <- corpus |>
     filter(!local_path %in% already_done$local_path)
   log_info("RESUME mode: %d documents already processed, %d remaining",

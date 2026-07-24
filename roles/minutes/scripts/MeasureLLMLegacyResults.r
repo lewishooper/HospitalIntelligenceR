@@ -70,7 +70,7 @@ master_partnership_summary <- partnership_clusters %>%
 print(master_partnership_summary)
 
 # Export Summary to CSV
-write_csv(master_partnership_summary, "master_hospital_partnerships.csv")
+write_csv(master_partnership_summary, "E:/HospitalIntelligenceR/roles/minutes/outputs/master_hospital_partnerships.csv")
 cat("Successfully exported master partnership summary to 'master_hospital_partnerships.csv'!\n")
 
 
@@ -88,7 +88,7 @@ long_term_partnerships <- master_partnership_summary %>%
   ) %>%
   arrange(desc(Shared_Meeting_Count))
 
-write_csv(long_term_partnerships, "long_term_hospital_partnerships.csv")
+write_csv(long_term_partnerships, "E:/HospitalIntelligenceR/roles/minutes/outputs/long_term_hospital_partnerships.csv")
 
 
 The1000<-read.csv("E:/HospitalIntelligenceR/identified_duplicate_minutes1000.csv")
