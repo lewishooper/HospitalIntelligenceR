@@ -5,3 +5,4 @@ fac,filename,corrected_date,reason
 732,2023-02-23_board_minutes.pdf,2023-02-23,"Source header carries the APPROVAL stamp (Approved March 30 2023) not the meeting date; extractor read the stamp. Filename date 2023-02-23 plus the approval sequence (Feb 23 approved at Mar 30; Mar 30 approved at Apr 27) confirm meeting date 2023-02-23. Wrong date collided this doc with the genuine 2023-03-30 meeting."
 889,2026-01-01_board_minutes_yearonly_v2.pdf,2026-03-26,just a routine fup
 928,2025-05-27_board_minutes.pdf,2025-05-27,fup2
+662,agm-minutes--june-25-2019-.docx,2018-06-25,"Internal error in header date, Correct by looking at page and motions"

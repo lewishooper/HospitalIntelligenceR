@@ -1,7 +1,8 @@
-# minutes_classify.R
-# Purpose: Text extraction and structural classification for all PDFs in the
-#          board minutes archive. Produces minutes_corpus_audit.csv — one row
-#          per PDF with doc_class, word count, structural flags, and QA signals.
+# minutes_classify.R  (v2 — .docx extraction branch added)
+# Purpose: Text extraction and structural classification for all documents in
+#          the board minutes archive. Produces minutes_corpus_audit.csv — one
+#          row per document with doc_class, word count, structural flags, and
+#          QA signals.
 #
 # Design basis: T1-S1 hand-labelling of 39 PDFs (June 13, 2026)
 # Key findings from labelling that shape this classifier:
@@ -19,33 +20,68 @@
 #   - All yearonly-dated files in the sample were genuine minutes; the yearonly
 #     suffix reflects date inference ambiguity only, not content.
 #
+# v2 (July 28, 2026) — .docx extraction branch, Geraldton (FAC 662) fix.
+#   Geraldton publishes 90 of 91 minutes as .docx, not .pdf (see
+#   roles/minutes/MINUTES_STATE.md, "Lakeridge / Geraldton Scrape Coverage
+#   Gap"). The extraction block previously called pdftools::pdf_text() on
+#   every file unconditionally; for a .docx this silently returned an empty
+#   string (caught by its own tryCatch), which then misclassified every one
+#   of these documents as "needs_ocr" and excluded them from the corpus with
+#   no visible error. Fix: branch on file extension —
+#     .pdf  -> pdftools::pdf_text()               (unchanged)
+#     .docx -> officer::read_docx() + docx_summary() (new)
+#     other -> hard stop (no silent fallback; see .assert_supported_ext())
+#   Everything downstream of text extraction (header/attendance/motion
+#   detection, classification hierarchy, QA flags) is untouched — this was
+#   confirmed with Skip as the one piece of shared infrastructure this
+#   Geraldton-specific fix needed to touch. A fully separate
+#   minutes_classify_docx.R was considered and rejected (would duplicate
+#   ~150 lines of classification logic).
+#
 # Run from: E:/HospitalIntelligenceR  (project root)
 # Input:    roles/minutes/outputs/minutes_index.csv
-#           roles/minutes/outputs/extracted/  (PDF archive)
+#           roles/minutes/outputs/extracted/  (PDF + DOCX archive)
 # Output:   roles/minutes/outputs/minutes_corpus_audit.csv
+#
+# ── REVIEW MODE ────────────────────────────────────────────────────────────
+# To review the Geraldton addition BEFORE merging it into minutes_index.csv,
+# point INDEX_FILE / AUDIT_FILE at the addition file (toggle below). Once
+# Skip has reviewed doc_class/corpus_include for the 93 Geraldton documents
+# and decided which rows to append to minutes_index.csv, switch this back to
+# the corpus-wide files and re-run normally.
 
 rm(list = ls())
 
 library(dplyr)
 library(stringr)
 library(pdftools)
+library(officer)
 
 source("E:/HospitalIntelligenceR/core/logger.R")
 init_logger(role = "minutes")
+
 # ── Config ─────────────────────────────────────────────────────────────────────
 EXTRACT_DIR  <- "roles/minutes/outputs/extracted"
-INDEX_FILE   <- "roles/minutes/outputs/minutes_index.csv"
-AUDIT_FILE   <- "roles/minutes/outputs/minutes_corpus_audit.csv"
+
+# Normal corpus-wide run:
+#INDEX_FILE   <- "roles/minutes/outputs/minutes_index.csv"
+#AUDIT_FILE   <- "roles/minutes/outputs/minutes_corpus_audit.csv"
+
+# Geraldton review-mode run — uncomment these two lines and comment out the
+# two above to classify ONLY the 93 addition-file documents, output to a
+# separate review CSV that never touches the main audit file:
+INDEX_FILE <- "roles/minutes/outputs/minutes_index_geraldton_addition.csv"
+ AUDIT_FILE <- "roles/minutes/outputs/minutes_corpus_audit_geraldton_review.csv"
 
 # Minimum word count to attempt structural classification (below this → thin flag)
 THIN_THRESHOLD <- 100L
 
 # ── 1. Load index ──────────────────────────────────────────────────────────────
-log_info("Loading minutes_index.csv")
+log_info(sprintf("Loading index: %s", INDEX_FILE))
 idx <- read.csv(INDEX_FILE, stringsAsFactors = FALSE) |>
   mutate(fac = as.character(fac))
 
-log_info("Index: %d rows across %d hospitals", nrow(idx), n_distinct(idx$fac))
+log_info(sprintf("Index: %d rows across %d hospitals", nrow(idx), n_distinct(idx$fac)))
 
 # ── 2. Structural detection functions ─────────────────────────────────────────
 # Each function takes the full extracted text (single character string, all pages
@@ -206,7 +242,7 @@ extract_meeting_type <- function(text) {
 #   other            → fallback
 
 classify_document <- function(text, word_count) {
-
+  
   if (word_count < 50) {
     return(list(
       doc_class        = "needs_ocr",
@@ -219,7 +255,7 @@ classify_document <- function(text, word_count) {
       meeting_type     = NA_character_
     ))
   }
-
+  
   hdr  <- detect_header(text)
   att  <- detect_attendance(text)
   mot  <- detect_motions(text)
@@ -227,7 +263,7 @@ classify_document <- function(text, word_count) {
   cons <- detect_consent_agenda(text)
   rep  <- detect_report_lead(text)
   mtyp <- extract_meeting_type(text)
-
+  
   # Classification
   if (!hdr && !att && !mot && rep) {
     doc_class <- "report"
@@ -251,7 +287,7 @@ classify_document <- function(text, word_count) {
     doc_class <- "other"
     corpus_include <- FALSE
   }
-
+  
   list(
     doc_class      = doc_class,
     corpus_include = corpus_include,
@@ -264,20 +300,65 @@ classify_document <- function(text, word_count) {
   )
 }
 
+# ── 4b. Extension-based text extraction ───────────────────────────────────────
+# NEW in v2. One function, one supported set of extensions, hard stop on
+# anything else — no silent fallback, per project convention.
+
+.assert_supported_ext <- function(ext, fac, fname) {
+  if (!ext %in% c("pdf", "docx")) {
+    stop(sprintf(
+      "minutes_classify.R: unsupported file extension '%s' for FAC %s file '%s'. ",
+      ext, fac, fname
+    ), "Only .pdf and .docx are handled. Hard-stopping rather than silently ",
+    "returning empty text — add a branch here if a new file type is legitimate.")
+  }
+}
+
+extract_text_from_file <- function(local_path, fac, fname) {
+  ext <- str_to_lower(tools::file_ext(fname))
+  .assert_supported_ext(ext, fac, fname)
+  
+  if (ext == "pdf") {
+    return(tryCatch(
+      paste(pdftools::pdf_text(local_path), collapse = "\n\n"),
+      error = function(e) {
+        log_warning(sprintf("FAC %s: pdf_text() failed — %s | %s", fac, fname, conditionMessage(e)))
+        ""
+      }
+    ))
+  }
+  
+  # ext == "docx"
+  tryCatch({
+    doc <- officer::read_docx(local_path)
+    body <- officer::docx_summary(doc)
+    # docx_summary() returns one row per document element (paragraph, table
+    # cell, etc.) with a $text column. Concatenating in order reproduces
+    # reading order closely enough for the structural regex windows below
+    # (first 1500 chars / first 40% / last 15%), which is all this needs —
+    # it doesn't need to reconstruct exact paragraph/table layout.
+    paste(body$text, collapse = "\n\n")
+  }, error = function(e) {
+    log_warning(sprintf("FAC %s: read_docx()/docx_summary() failed — %s | %s",
+                        fac, fname, conditionMessage(e)))
+    ""
+  })
+}
+
 # ── 5. Main processing loop ───────────────────────────────────────────────────
-log_info("Beginning classification pass — %d PDFs", nrow(idx))
+log_info(sprintf("Beginning classification pass — %d documents", nrow(idx)))
 
 results <- bind_rows(lapply(seq_len(nrow(idx)), function(i) {
-
+  
   row         <- idx[i, ]
   fac         <- as.character(row$fac)
   folder      <- as.character(row$folder_name)
   fname       <- as.character(row$filename)
   local_path  <- file.path(EXTRACT_DIR, folder, fname)
-
+  
   # ── File check ──────────────────────────────────────────────────────────────
   if (!file.exists(local_path)) {
-    log_warning("FAC %s: file not found — %s", fac, fname)
+    log_warning(sprintf("FAC %s: file not found — %s", fac, fname))
     return(data.frame(
       fac              = fac,
       hospital_name    = as.character(row$hospital_name),
@@ -299,30 +380,24 @@ results <- bind_rows(lapply(seq_len(nrow(idx)), function(i) {
       stringsAsFactors = FALSE
     ))
   }
-
-  # ── Text extraction ─────────────────────────────────────────────────────────
-  text_raw <- tryCatch(
-    paste(pdftools::pdf_text(local_path), collapse = "\n\n"),
-    error = function(e) {
-      log_warning("FAC %s: pdf_text() failed — %s | %s", fac, fname, conditionMessage(e))
-      ""
-    }
-  )
-
+  
+  # ── Text extraction (extension-branched — see section 4b) ──────────────────
+  text_raw <- extract_text_from_file(local_path, fac, fname)
+  
   text_clean <- str_squish(text_raw)
   word_count <- str_count(text_clean, "\\S+")
-
+  
   # ── Classify ────────────────────────────────────────────────────────────────
   cls <- classify_document(text_clean, word_count)
-
+  
   # ── QA flags ────────────────────────────────────────────────────────────────
   qa <- character(0)
   if (word_count < THIN_THRESHOLD && cls$doc_class != "needs_ocr") qa <- c(qa, "thin")
-  if (grepl("_yearonly\\.pdf$", fname))                             qa <- c(qa, "yearonly_date")
-  if (grepl("_v\\d+\\.pdf$", fname))                               qa <- c(qa, "version_suffix")
-
-  if (i %% 100 == 0) log_info("Progress: %d / %d", i, nrow(idx))
-
+  if (grepl("_yearonly\\.(pdf|docx)$", fname))                      qa <- c(qa, "yearonly_date")
+  if (grepl("_v\\d+\\.(pdf|docx)$", fname))                        qa <- c(qa, "version_suffix")
+  
+  if (i %% 100 == 0) log_info(sprintf("Progress: %d / %d", i, nrow(idx)))
+  
   data.frame(
     fac               = fac,
     hospital_name     = as.character(row$hospital_name),
@@ -346,7 +421,7 @@ results <- bind_rows(lapply(seq_len(nrow(idx)), function(i) {
 }))
 
 # ── 6. Summary diagnostics ─────────────────────────────────────────────────────
-log_info("Classification complete — %d rows", nrow(results))
+log_info(sprintf("Classification complete — %d rows", nrow(results)))
 
 cat("\n=== doc_class distribution ===\n")
 print(table(results$doc_class))
@@ -366,13 +441,18 @@ if (nrow(ocr_cases) > 0) print(ocr_cases) else cat("  None\n")
 
 cat("\n=== corpus_include = FALSE summary ===\n")
 print(results |>
-  filter(!corpus_include) |>
-  count(doc_class) |>
-  arrange(desc(n)))
+        filter(!corpus_include) |>
+        count(doc_class) |>
+        arrange(desc(n)))
+
+cat("\n=== corpus_include = FALSE — filenames (for quick review) ===\n")
+print(results |>
+        filter(!corpus_include) |>
+        select(fac, filename, doc_class, word_count, qa_flags))
 
 # ── 7. Write output ────────────────────────────────────────────────────────────
 write.csv(results, AUDIT_FILE, row.names = FALSE)
-log_info("Audit written to: %s", AUDIT_FILE)
-log_info("Corpus-include rows: %d of %d (%.1f%%)",
-         sum(results$corpus_include), nrow(results),
-         100 * mean(results$corpus_include))
+log_info(sprintf("Audit written to: %s", AUDIT_FILE))
+log_info(sprintf("Corpus-include rows: %d of %d (%.1f%%)",
+                 sum(results$corpus_include), nrow(results),
+                 100 * mean(results$corpus_include)))

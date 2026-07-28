@@ -1,13 +1,13 @@
 ---
 project: HospitalIntelligenceR
 type: project-state
-date: 2026-07-25
+date: 2026-07-28
 ---
 
 # PROJECT_STATE.md
 
 **HospitalIntelligenceR — Dashboard**
-*Last Updated: July 25, 2026*
+*Last Updated: July 28, 2026*
 
 > **What This File Is.** A short, always-read-in-full dashboard: what's true right now, and what
 > happens next. Detail belongs in per-workstream state files (`MINUTES_STATE.md`, etc.), not here.
@@ -20,6 +20,10 @@ date: 2026-07-25
 > partial context going undetected. Split into this dashboard plus workstream-specific state files.
 > `MINUTES_STATE.md` is the first of these, holding everything the board minutes workstream needs.
 >
+> **Reminder.** The three-document close-out process introduced July 25–26 (this file,
+> `MINUTES_STATE.md`, dated session summaries) is itself due for review Sunday, August 1, 2026 —
+> see `Project_monitoring_issues.md` for the running issues list to check it against.
+>
 > **Where This File Lives.** Project root, `E:/HospitalIntelligenceR/PROJECT_STATE.md`, beside
 > `CLAUDE_WORKING_PREFERENCES.md`, `DATA_GOVERNANCE.md`, and workstream state files under their
 > respective `roles/<workstream>/` folders. Tracked in git.
@@ -28,18 +32,26 @@ date: 2026-07-25
 
 ## Next Session — Start Here
 
-**Kingston (FAC 978) is closed.** Full detail in `roles/minutes/MINUTES_STATE.md`.
+**Geraldton (FAC 662) is fully prepped and dated — merge into the corpus is the only remaining
+step.** July 28 session took this from "not yet built" all the way through fetch, classification,
+manual review, OCR recovery, a duplicate-scrape discovery, and date-extraction cleanup (including
+one manual date override). Nothing has touched `minutes_index.csv`, `minutes_dedup_final.rds`, or
+`minutes_dedup_marked.rds` yet — that's the top task for next session:
 
-1. **Lakeridge (952) and Geraldton (662) web-scrape coverage gap.** Both hospitals have
-   substantially more minutes listed on their public sites than the crawler captured. Not yet
-   diagnosed as a crawl-coverage bug (`crawler.R`/`fetcher.r`, possibly a `classify_link()`
-   exclusion issue similar to the Kingston "agenda" keyword bug) vs. a downstream
-   classification/`corpus_include` filtering issue. Start with a direct comparison: what's listed
-   on each hospital's minutes page vs. what's in the registry/index for that FAC.
-2. Governance partnership curation still pending, untouched since July 22 —
-   `minutes_partner_04_apply_detector4_confirmations.R` not confirmed run; `governance_membership.csv`
-   not updated with Detector 4 confirmations (GG_002, GG_003 at valid_from 2017-01-01, GG_006,
-   GG_011, GG_012). See `MINUTES_STATE.md` for full context.
+1. Populate `doc_date` for 90 ready-to-merge rows using the standard filename-regex convention
+   (mostly `NA` expected — confirmed acceptable, matches existing legacy coverage pattern).
+2. Append 90 rows to `minutes_index.csv` and `minutes_dedup_final.rds`; append 91 rows (90 + one
+   documented dropped duplicate) to `minutes_dedup_marked.rds` — schemas for all three confirmed
+   this session, not guessed at.
+3. Append directly, following the Kingston precedent — do not re-run the full dedup resolver.
+4. **FAC 662 closes** once this is done.
+
+Read from `roles/minutes/outputs/geraldton_dated_candidates_corrected.rds` (the 90) and
+`geraldton_dropped_duplicate_row.rds` (the 1 drop). Full step-by-step detail, confirmed schemas, and
+every decision made along the way are in `roles/minutes/MINUTES_STATE.md`'s FAC 662 section.
+
+**Lakeridge (952) remains untouched** — separate, unrelated problem (dead registry URL + a broken
+-link bug on the hospital's own site template), not part of this session's work.
 
 ---
 
@@ -47,9 +59,9 @@ date: 2026-07-25
 
 | Workstream | State File | Status |
 |---|---|---|
-| Board Minutes | `roles/minutes/MINUTES_STATE.md` | FAC 978 closed; Lakeridge/Geraldton scrape gap open |
+| Board Minutes | `roles/minutes/MINUTES_STATE.md` | Geraldton (662) prepped and dated, merge pending (top priority); Lakeridge (952) still open; partnership dedup closed July 27 |
 | Strategic Plans | *(not yet split out)* | Draft 7 in external review; not blocked by pipeline work |
-| Governance Partnership Curation | *(tracked in MINUTES_STATE.md for now)* | Pending since July 22 |
+| Governance Partnership Curation | *(tracked in MINUTES_STATE.md)* | Closed July 27; methodology write-up still pending |
 | HIT Analytics | *(not yet split out)* | Dormant; `hit_02_strategy_join.R` and downstream in queue |
 | Foundational Documents Role | *(not yet split out)* | Not yet built; gates Paper 3 |
 | CIHI Role | *(not yet split out)* | Not yet built; gates Paper 5, heaviest lift |
@@ -62,7 +74,7 @@ crowding this dashboard, the way it happened organically with minutes.*
 ## Five-Paper Roadmap (settled order, unchanged)
 
 1. **Ontario Hospital Strategic Plans** — Draft 7 in external review
-2. **Strategy and Board Decisions** — needs minutes analytical master + W6A/W6B linkage
+2. **Strategy and Board Decisions** — needs minutes analytical master finalized + W6A/W6B linkage
 3. **MVV, Strategy, and the Board** — gated on foundational documents role (not yet built)
 4. **Executive Turnover in Ontario Hospitals** — gated on integration into HospitalIntelligenceR scheme
 5. **Do Board Decisions Drive Financial or Quality Change** — gated on CIHI role (not yet built), heaviest lift
@@ -73,12 +85,13 @@ crowding this dashboard, the way it happened organically with minutes.*
 
 - **Project root:** `E:/HospitalIntelligenceR/`
 - **Registry:** `E:/HospitalIntelligenceR/registry/hospital_registry.yaml` — 138 hospitals, always
-  this explicit path in scripts. Close in RStudio before any patch script runs.
+  this explicit path in scripts. Close in RStudio before any patch script runs. FAC 952's
+  `minutes_url` is known-dead and still needs correcting (see `MINUTES_STATE.md`).
 - **Legacy source material:** `E:\Governancefiles` — the origin of the legacy corpus; also home to
   the board-foci taxonomy and NRC EmoLex lexicons (Skip's own prior published work — see note below).
 - **Standing governance documents:** project root — `PROJECT_STATE.md` (this file),
   `CLAUDE_WORKING_PREFERENCES.md`, `DATA_GOVERNANCE.md`.
-- **Session summaries:** `docs/SessionSummaries/SessionSummary[MonthDDYYYY].md`.
+- **Session summaries:** `docs/SessionSummaries/SessionSummary[YYYY-MM-DD].md`.
 - **On "LH":** earlier documents referred to a collaborator, LH, holding prior published work. Skip
   is LH. Not an external dependency — the prior work is simply available, not awaited.
 
@@ -99,12 +112,13 @@ crowding this dashboard, the way it happened organically with minutes.*
 
 ## Session-End Checklist
 
-- [ ] Write the session summary to `docs/SessionSummaries/SessionSummary[MonthDDYYYY].md` — **first**
-- [ ] Update the relevant workstream state file(s) (e.g. `MINUTES_STATE.md`) — **second**
-- [ ] Update this file (`PROJECT_STATE.md`) — overwrite, dashboard only — **last**
-- [ ] Archive dated copies of all updated state files to Obsidian
-- [ ] Commit everything to GitHub — confirm all state files are actually tracked
-- [ ] Re-upload `PROJECT_STATE.md` **and** any updated workstream state file(s) to project knowledge
-- [ ] Re-upload `hospital_registry.yaml` to project knowledge when it changes locally
-- [ ] Confirm `hospital_registry.yaml` is closed in RStudio before any patch run
-- [ ] Confirm `TEST_FAC` / `TARGET_FAC` / `TEST_FILENAME` are `NULL` in any script queued for a batch run
+- [x] Write the session summary to `docs/SessionSummaries/SessionSummary[YYY-MM-DD].md` — **first**
+- [x] Update the relevant workstream state file(s) (e.g. `MINUTES_STATE.md`) — **second**
+- [x] Update this file (`PROJECT_STATE.md`) — overwrite, dashboard only — **last**
+- [x] Archive dated copies of all updated state files to Obsidian
+- [x] Commit everything to GitHub — confirm all state files are actually tracked
+- [x] Re-upload `PROJECT_STATE.md` **and** any updated workstream state file(s) to project knowledge
+- [x] Re-upload `hospital_registry.yaml` to project knowledge when it changes locally
+- [x] Confirm `hospital_registry.yaml` is closed in RStudio before any patch run
+- [x] Confirm `TEST_FAC` / `TARGET_FAC` / `TEST_FILENAME` are `NULL` in any script queued for a batch run
+- [x] Review the three-document close-out process itself, due Sunday August 1, 2026
