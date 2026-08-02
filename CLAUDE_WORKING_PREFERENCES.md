@@ -1,6 +1,6 @@
 # Claude Working Preferences — HospitalIntelligenceR Project
 
-*Last Updated: July 3, 2026*
+*Last Updated: July 27, 2026*
 *Last Reviewed by Skip: July 3, 2026*
 *Upload this document to the Claude Project knowledge repository for persistent reference.*
 
@@ -175,10 +175,10 @@ silently proceeding without it.
 The user is responsible for keeping the knowledge repository current by
 uploading revised documents at session end (per the session end checklist).
 
+
+
 ### Session Summaries
-Session summaries are always `.md` files. Use the template at
-`docs/SessionSummaries/session_summary_template.md` (knowledge repository).
-Filename convention: `SessionSummary[MonthDDYYYY].md`. Upload to the knowledge
+\### Session Summaries Session summaries are always `.md` files.  Filename convention: `SessionSummary[YYYY-MM-DD].md`.Upload to the knowledge
 repository and commit to `docs/SessionSummaries/` on GitHub at session end.
 See Section 14 for full standards.
 
@@ -426,18 +426,17 @@ First used: HIT revenue change figure (`roles/hit/scripts/fig_hit_rev_change.R`)
 Session summaries are the continuity mechanism across sessions. A missing or
 malformed summary forces the next session to reconstruct context from scratch.
 
-### Format and filename
+### Format andFormat and filename
 - **Always `.md`** — never `.docx`, `.txt`, or any other format. The working
   preferences Section 1 is explicit on this; `.docx` is a format violation.
-- **Filename:** `SessionSummary[MonthDDYYYY].md`
-  - Example: `SessionSummaryJune212026.md`
-  - Two sessions in one day: append `_AM` / `_PM`
+- **Filename:** `SessionSummary[YYYY-MM-DD].md` (ISO 8601 date, consistent
+  with ISO date handling used project-wide, e.g. in frontmatter `date:` and
+  registry date fields)
+  - Example: `SessionSummary2026-06-21.md`
+  - Two sessions in one day: append `_AM` / `_PM` (e.g.
+    `SessionSummary2026-06-21_AM.md`)
 
-### Template
-The template lives at `docs/SessionSummaries/session_summary_template.md` on
-the local system and in GitHub. Claude reads it from the knowledge repository.
-If it is not found there, flag it at session startup. Do not invent a new
-structure.
+
 
 ### Required section order
 The **"Next Session — Start Here"** block must appear first — immediately after
@@ -653,3 +652,4 @@ These are the `minutes`-specific application of Section 16's general rules:
   `HospitalIntelligenceR` migration. Added Change Tracking guidance (commit
   message convention, this changelog block, `Last Reviewed by Skip` date) to
   Section 5.
+- 2026-07-27: Session summary filename convention changed from SessionSummary[MonthDDYYYY].md to SessionSummary[YYYY-MM-DD].md — align with ISO date standard used elsewhere in project

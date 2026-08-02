@@ -2,13 +2,13 @@
 project: HospitalIntelligenceR
 workstream: minutes
 type: workstream-state
-date: 2026-07-28
+date: 2026-07-29
 ---
 
 # MINUTES_STATE.md
 
 **Board Minutes Workstream — Detailed State**
-*Last Updated: July 28, 2026*
+*Last Updated: July 29, 2026*
 
 > **What This File Is.** The detailed rolling state for the board minutes workstream — corpus
 > counts, design decisions, per-hospital quirks, and what's left before the analytical master can
@@ -27,15 +27,37 @@ date: 2026-07-28
 > columns) and was loaded and used successfully this session by
 > `minutes_partnership_dedup_mark.R`. See the Master Files table and the Partnership Dedup section
 > below.
+>
+> **Correction, July 29.** While confirming Geraldton's pre-merge baseline counts, found FAC 978
+> (Kingston)'s current-side rows had been written twice — 34 kept documents and 22
+> legacy-wins-dropped documents each existed as exact duplicate rows, inflating
+> `minutes_dedup_final.rds` by 34 and `minutes_dedup_marked.rds` by 56 beyond what this file had
+> documented since the July 23-25 close-out. Diagnosed and fixed the same session — see the FAC 978
+> section below for full detail. **This means every row count this file quoted for
+> `minutes_dedup_final.rds` / `minutes_dedup_marked.rds` between July 25 and July 29 was 34/56 rows
+> higher than the genuinely-deduplicated corpus.** `minutes_analytical_master.rds` and
+> `_gov_v2.rds` were never rebuilt to include Kingston at all (still their original pre-Kingston
+> 3,386 rows throughout this whole window — see Open Items), so neither of those was ever
+> contaminated by this bug; only `minutes_dedup_final.rds` and `minutes_dedup_marked.rds` were
+> affected, and both are now corrected.
 
 ---
 
-## Corpus State — Post-Kingston (July 25, 2026)
+## Corpus State — Post-Kingston-Fix-and-Geraldton (July 29, 2026)
 
 Both corpora carry `meeting_date`, `date_source`, and `dedup_eligible`. Dating and dedup are
-complete for legacy and current (non-Kingston) as of the July 25 session; Kingston (FAC 978) closed
-that session. **Geraldton (FAC 662) is prepped and dated as of July 28 but not yet merged — see
-its own section below; the counts in this section do not yet include it.**
+complete for legacy and current as of this session. **Kingston (FAC 978) closed July 23-25, found
+to have an undetected duplicate-row bug and corrected July 29 (see its section below). Geraldton
+(FAC 662) closed July 29 (see its section below) — merge into `minutes_dedup_final.rds`,
+`minutes_dedup_marked.rds`, and `minutes_index.csv` is complete.**
+
+**Open gap, discovered at Geraldton close-out:** the Geraldton merge appended to
+`minutes_index.csv`, `minutes_dedup_final.rds`, and `minutes_dedup_marked.rds` — but **not** to
+`minutes_current_dated.rds`, which the Kingston merge had also updated. `minutes_current_dated.rds`
+is still sitting at its post-Kingston count (2,098) and does not yet include Geraldton's 90
+documents. Not yet resolved — flagged in Open Items below. Worth confirming whether anything
+downstream actually reads `minutes_current_dated.rds` directly (as opposed to reading
+`minutes_dedup_final.rds`) before deciding whether this needs a fix or is a harmless gap.
 
 ### Legacy — `minutes_legacy_final.rds`
 
@@ -56,32 +78,39 @@ legacy relative to the current corpus.
 
 ### Current — `minutes_current_dated.rds`
 
-**2,098 documents (was 2,064 pre-Kingston), 58 FACs (was 57), 2011-05-18 → 2026-06-04.**
+**2,098 documents, 58 FACs, 2011-05-18 → 2026-06-04. Does NOT yet include Geraldton — see the open
+gap noted above.**
 100% dedup-eligible for the non-Kingston portion; Kingston's 34 rows appended with their own
 already-computed dates (not re-extracted at merge time — see Kingston section below).
 
 Tiers pre-dedup (pre-Kingston figures): minutesonly 1,861 · summary 167 · prescreen 32 · remainder 4.
 Tiers post-dedup (pre-Kingston, in the master): minutesonly 1,482 · summary 146 · prescreen 30 · remainder 4.
-Kingston adds a fifth tier, `kingston_minutesonly`: 34 documents, already deduped.
-**Geraldton will add a sixth tier, `minutes` (not `minutesonly` — see Geraldton section), on merge:
-90 documents pending.**
+Kingston's current-side tier is `NA`, not the documented `kingston_minutesonly` — see the FAC 978
+section below; this mismatch was left as-is per the July 29 decision not to rewrite existing
+vocabulary, just to fix the row count.
+Geraldton's tier is `minutes` (not `minutesonly` — see its section below): 90 documents, now merged
+into `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`.
 
 **Legacy / current overlap window: 2011-05-18 → 2022-12-15**, extended somewhat by Kingston's
 2019–2026 current-corpus documents.
 
 ### Master Files
 
-| File | Pre-Kingston | Post-Kingston (current) | Post-Geraldton (pending) |
+| File | Pre-Kingston | Documented post-Kingston (was WRONG, see July 29 correction) | **Confirmed, July 29 (post Kingston-fix + Geraldton)** |
 |---|---|---|---|
-| `minutes_dedup_final.rds` | 3,386 | **3,420** | 3,510 (3,420 + 90) |
-| `minutes_dedup_marked.rds` (audit trail, incl. drops) | 3,803 | **3,859** | 3,950 (3,859 + 91) |
-| `minutes_current_dated.rds` | 2,064 | **2,098** | 2,188 (2,098 + 90) |
-| `minutes_analytical_master.rds` | — | **3,386 rows × 10 columns — confirmed to exist** (`fac`, `MOHMasterName`, `type`, `type_group`, `filename`, `meeting_date`, `corpus`, `tier`, `local_path`, `full_text`) | not yet rebuilt with Geraldton |
-| `minutes_analytical_master_gov_v2.rds` | — | **3,386 — built July 27** (adds `group_id`, `master_fac`, `partnership_dedup_status`, `partnership_duplicate_exclude`; see Partnership Dedup section) | not yet rebuilt with Geraldton |
+| `minutes_dedup_final.rds` | 3,386 | 3,420 | **3,510** |
+| `minutes_dedup_marked.rds` (audit trail, incl. drops) | 3,803 | 3,859 | **3,950** |
+| `minutes_current_dated.rds` | 2,064 | 2,098 | **2,098 — Geraldton NOT yet appended here, see open gap above** |
+| `minutes_analytical_master.rds` | — | **3,386 rows × 10 columns — unchanged since July 25; never rebuilt to include Kingston OR Geraldton** (`fac`, `MOHMasterName`, `type`, `type_group`, `filename`, `meeting_date`, `corpus`, `tier`, `local_path`, `full_text`) | still 3,386 — rebuild still pending, see Open Items |
+| `minutes_analytical_master_gov_v2.rds` | — | **3,386 — built July 27, same pre-Kingston base as above** (adds `group_id`, `master_fac`, `partnership_dedup_status`, `partnership_duplicate_exclude`; see Partnership Dedup section) | still 3,386 — rebuild still pending |
 
-Post-Geraldton figures are projected, not yet run — the actual merge is next session's starting
-task (see Geraldton section below for exact counts: 90 to `minutes_dedup_final.rds`, 91 — the 90 plus
-the one documented dropped duplicate — to `minutes_dedup_marked.rds`).
+**Why the master files were never contaminated by the Kingston duplicate-row bug:** they were built
+from the pre-Kingston 3,386-row base and have simply never been rebuilt since — an already-known,
+already-documented gap (see Open Items), not something this session discovered. The duplicate-row
+bug lived only in `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`, which is exactly what got
+fixed. When the master rebuild does eventually happen, it should source from the now-corrected
+`minutes_dedup_final.rds` (3,510 rows, Kingston-fixed and Geraldton-inclusive) rather than
+regenerating anything from scratch.
 
 **Open finalization decision (not yet made):** whether the partnership columns in
 `minutes_analytical_master_gov_v2.rds` get folded into a single canonical
@@ -106,7 +135,9 @@ regardless of date coincidence), then classifies each in-window date as `shared_
 FAC present) or `unique_to_one_fac`. Only `shared_date` rows where the master FAC's document is
 present get the non-master copy excluded.
 
-**Run confirmed clean, July 27:**
+**Run confirmed clean, July 27 (against the pre-Kingston, pre-Geraldton 3,386-row master — see
+Master Files table above; not affected by the July 29 duplicate-row fix, since that master has
+never been rebuilt):**
 - Integrity checks passed (no FAC in >1 confirmed group; single `minutes_filed_under` per group).
 - 3,386 rows in / 3,386 out — no fan-out.
 - Zero `unclassified_investigate` rows (the hard-halt safety net never fired).
@@ -141,14 +172,15 @@ in this run (no shared dates within the group as currently scoped) — harmless 
 `minutes_analytical_master_gov.rds`) deprecated in docs — per mark-don't-delete, not yet done.
 
 ### Open, board minutes partnership sub-thread
-1. **Methodology documentation** — decided to write before further Lakeridge/Geraldton work (logic
+1. **Methodology documentation** — decided to write before further Lakeridge work (logic
    is fresh; no technical dependency forces a particular order), target
    `docs/narratives/partnership_dedup_method.md`. Not yet written.
-2. **`minutes_analytical_master.rds` finalization** — see Master Files table above.
+2. **`minutes_analytical_master.rds` finalization** — see Master Files table above. Must now
+   incorporate the corrected (post-duplicate-fix) Kingston counts as well as Geraldton.
 
 ---
 
-## FAC 978 (Kingston Health Sciences Centre) — CLOSED, July 23–25, 2026
+## FAC 978 (Kingston Health Sciences Centre) — CLOSED July 23-25, 2026; duplicate-row bug found and fixed July 29, 2026
 
 ### History (July 23, prior session)
 
@@ -215,15 +247,51 @@ against the rest of the corpus either.
   preserved in `dedup_resolver_review_filled.csv`). The 23 legacy FAC 978 documents were never
   touched anywhere in this process.
 
-**FAC 978 is closed.** No open items remain specific to this hospital.
+**As documented on July 25: "FAC 978 is closed. No open items remain specific to this hospital."
+That was correct as far as it went — but see the July 29 addendum immediately below.**
+
+### Addendum, July 29, 2026 — duplicate-row bug found and fixed
+
+While confirming Geraldton's pre-merge baseline counts (checking `n_final_before` /
+`n_marked_before` against what this file documented), the live corpus had 34 more rows in
+`minutes_dedup_final.rds` and 56 more in `minutes_dedup_marked.rds` than documented — a suspiciously
+exact match to Kingston's own July 23-25 numbers (34 current-side kept, 56 total Kingston-tagged
+rows including legacy-wins drops).
+
+**Diagnosed** (`minutes_kingston_duplication_diagnose.R`, read-only):
+- FAC 978's 34 kept current-side documents and 22 legacy-wins-dropped documents each existed as
+  **exact duplicate rows** — every single column identical between the two copies of each document,
+  including `full_text`. Confirmed via full column-by-column comparison, not just a sample.
+- The duplicated rows carry `tier = NA` and `dedup_status = "kept"` / `"dropped_cross_corpus_legacy_wins"`
+  — **not** the `"kingston_minutesonly"` / `"keep"` vocabulary documented above and used everywhere
+  else in the corpus. `"kingston_minutesonly"` does not appear ANYWHERE in the live corpus, for any
+  FAC — it was either never actually written by whatever process produced these rows, or this
+  entire batch came from a different script/process than the one this file describes.
+- This `tier == NA` / `dedup_status == "kept"` pattern is unique to FAC 978 — confirmed no other FAC
+  shows it, so this was not a corpus-wide bug, just an isolated double-write for this one hospital.
+- **Root cause not identified.** No second script or manual process that could have produced this
+  has been located. Worth a look at git history on `minutes_dedup_final.rds` if it matters later,
+  but not investigated further this session.
+
+**Fixed** (`minutes_kingston_dedup_fix.R`): collapsed each exact-duplicate pair down to one row,
+scoped strictly to `fac == "978" & is.na(tier)` (left the 23 correctly-tagged legacy rows and every
+other FAC untouched). **Explicit decision: did not normalize the surviving rows' mismatched
+vocabulary** (`tier` stays `NA`, `dedup_status` stays `"kept"` / `"dropped_cross_corpus_legacy_wins"`)
+— fixing the row-count bug and documenting the mismatch here, not rewriting the data to match this
+file's prior description.
+
+**Corrected counts:** `minutes_dedup_final.rds` 3,544 → 3,510 (−34); `minutes_dedup_marked.rds`
+4,006 → 3,950 (−56). Both land exactly on what this file had projected for the post-Geraldton state
+all along — the projection was right, the interim actuals were wrong.
+
+**FAC 978 is closed, with the above caveat on record.** If the root cause ever surfaces, or if the
+`tier`/`dedup_status` vocabulary mismatch becomes a problem for any downstream script that filters
+on `tier == "kingston_minutesonly"` specifically (it would silently exclude these 34/22 rows today),
+note it here.
 
 ---
 
-## FAC 662 (Geraldton) — FETCH, CLASSIFY, DATE EXTRACTION COMPLETE; MERGE PENDING (July 28, 2026)
-
-**This is the top starting task for next session — the actual corpus append.** Everything below is
-prep work, fully reviewed and confirmed; nothing has touched `minutes_index.csv`,
-`minutes_dedup_final.rds`, or `minutes_dedup_marked.rds` yet.
+## FAC 662 (Geraldton) — CLOSED, July 28-29, 2026
 
 ### Background (July 27 diagnosis, prior session)
 
@@ -296,35 +364,48 @@ day.
    `fac=662, filename=agm-minutes--june-25-2019-.docx, corrected_date=2018-06-25`. Applied via
    `minutes_geraldton_apply_date_override.R`: `meeting_date → 2018-06-25`,
    `date_source → "manual_corrected"`. Re-run collision check: **zero remaining collisions across
-   all 90 candidates.** Output: `geraldton_dated_candidates_corrected.rds` — **this is the file the
-   merge script should read from.**
+   all 90 candidates.** Output: `geraldton_dated_candidates_corrected.rds`.
 
 10. **Dropped-duplicate audit row built** (`minutes_geraldton_build_dropped_duplicate_row.R`) — full
     OCR + independent real date extraction for `september-15-2020-bod-minutes.pdf` (rather than
     leaving it thin): confirmed `meeting_date = 2020-09-15` independently, matching the retained
     record exactly. `dedup_status = "drop_duplicate"`, `dedup_reason` references the retained
     filename and `geraldton_dedup_resolution.csv`. Output:
-    `geraldton_dropped_duplicate_row.rds` — **destined for `minutes_dedup_marked.rds` only; must
-    never enter `minutes_dedup_final.rds`.**
+    `geraldton_dropped_duplicate_row.rds` — went into `minutes_dedup_marked.rds` only, never into
+    `minutes_dedup_final.rds`.
 
-11. **Real column schemas confirmed** (not assumed) before the merge script is written:
-    - `minutes_index.csv`: `fac`, `hospital_name`, `folder_name`, `filename`, `doc_date`,
-      `source_url`, `download_date`, `file_size_kb`, `status` (9 columns). **`doc_date` is
-      filename-derived, per Skip's confirmation, and known-unreliable — used only for
-      cross-checking elsewhere, never a `meeting_date` substitute.**
-    - `minutes_dedup_final.rds` / `minutes_dedup_marked.rds` (identical 43-column schema — both
-      have accumulated legacy/governance-tracking columns beyond the original merge-stage set):
-      `legacy_id`, `fac`, `fac_original`, `fac_corrected`, `hospital_name`, `hospital_type`,
-      `legacy_hospital_label`, `legacy_filename`, `legacy_date`, `filename_date`,
-      `special_meeting`, `full_text`, `raw_text`, `tier`, `corpus_source`, `extracted_date`,
-      `date_confidence`, `date_pattern`, `date_matched_string`, `date_position`,
-      `n_dates_in_opening`, `n_written_in_opening`, `fuzzy_matched`, `wide_window`, `stamped_doc`,
-      `labelled_date`, `window_used`, `fellback_to_numeric`, `no_date_detected`, `meeting_date`,
-      `date_source`, `dedup_eligible`, `corpus`, `doc`, `filename`, `local_path`,
-      `minutes_page_start`, `minutes_page_end`, `n_pages_extracted`, `doc_class`,
-      `corpus_include`, `qa_flag`, `date_note`, `dedup_status`, `dedup_reason`.
+11. **Real column schemas confirmed** (not assumed) before the merge script was written — see
+    `minutes_geraldton_merge.R` for the final confirmed schemas and the alignment logic that had to
+    be built when the actual `geraldton_dated_candidates_corrected.rds` schema turned out to differ
+    from what was first assumed (missing `tier`, `local_path`, `hospital_type` — reconciled via
+    computed defaults: `tier = "minutes"` explicitly, `local_path` built from the source object's own
+    `folder_name` + `filename`, `hospital_type` looked up live from the registry).
 
-### Key design decisions this session
+### July 29 — Merge completed
+
+- `minutes_geraldton_merge.R` run to completion after several iterative fixes (type mismatches on
+  `legacy_id`, an `x[NA]` vs. `x[NA_integer_]` indexing bug in the generic NA-fill logic, and a
+  duplicate-check false positive caused by scoping the fac+filename uniqueness check corpus-wide
+  instead of to FAC 662 — legacy rows across unrelated FACs legitimately have `filename == NA`,
+  which `dplyr::count()` groups together as a false "duplicate").
+- **90 candidates appended to `minutes_dedup_final.rds` and `minutes_index.csv`; 91 (90 + the 1
+  dropped duplicate) appended to `minutes_dedup_marked.rds`.** Appended directly, per the Kingston
+  precedent — the full dedup resolver was not re-run.
+- `doc_date` populated in the `minutes_index.csv` addition via the standard filename-regex
+  convention: 0 / 90 found (fully `NA`) — consistent with Geraldton's `.docx` naming convention not
+  carrying an ISO date, not a new gap.
+- **`minutes_current_dated.rds` was NOT updated as part of this merge** — see the open gap noted in
+  the Corpus State section above. Unlike the Kingston merge (which touched all three of
+  `minutes_current_dated.rds` / `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`), the
+  Geraldton merge script only touched `minutes_index.csv`, `minutes_dedup_final.rds`, and
+  `minutes_dedup_marked.rds`. Flagged as an open item, not yet resolved.
+- Confirmed final counts: `minutes_dedup_final.rds` 3,420 → 3,510; `minutes_dedup_marked.rds`
+  3,859 → 3,950 (both of these baseline numbers were themselves later found to be wrong due to the
+  separate Kingston duplicate-row bug — see that section's addendum; the +90/+91 Geraldton deltas
+  were correct throughout regardless, since the merge script's own assertions read the live
+  pre-merge count at runtime rather than trusting the documented baseline).
+
+### Key design decisions (July 28-29)
 
 - **`tier = "minutes"`** for the 90 (and the dropped duplicate's audit row) — not `"minutesonly"`,
   which specifically refers to the original Stage 1 pipeline these documents never went through.
@@ -342,32 +423,27 @@ day.
   extractor — the extractor read the document correctly; the document's filename was simply wrong.
   Handled through the standard `analysis/data/minutes_date_overrides.csv` mechanism, same as the
   existing FAC 940/732 entries.
+- **Schema alignment for missing/extra columns is type-derived from the live target file**, not
+  hardcoded — a lesson from this merge specifically (`legacy_id` turned out to be `integer` in the
+  live file, not `character` as first assumed). Any future one-off hospital merge script should
+  follow the same pattern: read the live corpus's actual column types rather than retyping them from
+  memory.
 
-### FAC 662 — next session's exact remaining steps
-
-1. Populate `doc_date` for the 90 rows using the standard filename-regex convention (expect mostly
-   `NA` — Geraldton's `.docx` filenames rarely carry an ISO date; consistent with existing ~17%
-   legacy coverage, not a new gap).
-2. Build and append 90 rows to `minutes_index.csv` and `minutes_dedup_final.rds`, matching the
-   confirmed schemas above exactly.
-3. Build and append 91 rows (90 + the dropped duplicate) to `minutes_dedup_marked.rds`.
-4. Append directly — **do not re-run the full dedup resolver** (would blank
-   `dedup_resolver_review.csv`'s decision column, discarding `dedup_resolver_review_filled.csv`).
-5. Update the Master Files table above with confirmed (not projected) post-merge counts.
-6. **FAC 662 closes** once this is done — no other open items remain specific to this hospital.
+**FAC 662 is closed.** Remaining open item specific to this hospital: `minutes_current_dated.rds`
+does not yet include Geraldton's 90 documents (see Corpus State section above).
 
 ---
 
-## Lakeridge (952) / Geraldton (662) Scrape Coverage Gap — Geraldton now separately tracked above
+## Lakeridge (952) / Geraldton (662) Scrape Coverage Gap — Geraldton now closed, this section retained for Lakeridge
 
 Both original hypotheses (JS-rendering gap; Kingston-style keyword-exclusion bug) were ruled out by
 direct measurement, via two rounds of read-only diagnostic scripts
 (`minutes_lakeridge_geraldton_diagnose.R`, then a registry-wide `minutes_docx_scope_check.R`).
-Actual causes differ per hospital and are unrelated to each other. **Geraldton's own detailed
-section (above) now supersedes the "not yet built" framing below for that hospital — this section
-is retained for the diagnosis narrative and for Lakeridge, which remains untouched.**
+Actual causes differ per hospital and are unrelated to each other. **Geraldton is fully closed as of
+July 29 (see its own section above). This section is retained for the diagnosis narrative and for
+Lakeridge, which remains untouched and is next up.**
 
-### Lakeridge (952) — two unrelated problems, neither file-type — STILL OPEN
+### Lakeridge (952) — two unrelated problems, neither file-type — STILL OPEN, NEXT
 
 - Registry's stored `minutes_url` (old `lakeridgehealth.on.ca/.../document.aspx?param=...`) is
   **dead** — confirmed HTTP 404 on direct fetch. The correct live page is
@@ -428,7 +504,12 @@ page fetched per FAC (not a full multi-depth crawl).
   specifically for FAC 978's June 2021 and other same-day multi-meeting dates.
 - Apply scripts hard-halt on any unresolved `date_error` or a keep-set containing a bare collision.
 - **Mark, don't delete.** Dropped documents remain in a `*_marked.rds` file with `dedup_status` /
-  `dedup_reason` columns — recoverable for audit, never silently gone.
+  `dedup_reason` columns — recoverable for audit, never silently gone. **Exception, clarified July
+  29:** this principle governs distinct *documents* that were excluded from the working corpus for
+  a substantive reason. It does not extend to literal accidental duplicate *rows* of the same
+  already-kept document (see the FAC 978 addendum) — those were collapsed to one row each, since
+  there was no information difference between the copies and preserving two identical rows in the
+  audit trail added nothing.
 - **Established/existing records win over freshly re-scraped duplicates of the same meeting** —
   confirmed with the Geraldton September 2020 case (July 28, 2026), same principle as Kingston's
   legacy-wins rule, applied current-vs-current here.
@@ -469,34 +550,42 @@ page fetched per FAC (not a full multi-depth crawl).
   (Chatham-Kent Health Alliance) at staging time via an explicit documented map.
 - **FAC 644 (Cornwall Hotel Dieu) = FAC 967 (Cornwall Community):** confirmed full duplicate
   (42/42 identical filenames), 967 canonical. Dropped at merge, not flagged.
-- **FAC 978 (Kingston):** see full section above. Closed.
+- **FAC 978 (Kingston):** CLOSED July 23-25; duplicate-row bug found and fixed July 29 — see full
+  section above. Surviving rows carry non-canonical `tier`/`dedup_status` values by deliberate
+  decision (not rewritten). Root cause of the duplication itself not identified.
 - **FAC 596 (Alliston Stevenson):** well represented in legacy but registry shows
   `access_flag: withdrawn` / `extraction_status: pending` — not in the current corpus at all. A
   coverage/backfill case, not a dedup case.
-- **FAC 662 (Geraldton):** minutes are `.docx`, not `.pdf`. Fetch/classify/date extraction complete
-  July 28 — see full section above. **Merge into the corpus is the only remaining step.**
+- **FAC 662 (Geraldton):** CLOSED July 29 — see full section above. One open item specific to this
+  hospital: `minutes_current_dated.rds` was not updated by the merge (see Corpus State section).
 - **FAC 952 (Lakeridge):** registry `minutes_url` is dead; correct live URL identified but not yet
-  written back to the registry — see Lakeridge section above. Still open, untouched this session.
+  written back to the registry — see Lakeridge section above. Still open, next up.
 
 ## Open Items — Board Minutes Workstream
 
-1. **Merge the 90 Geraldton (FAC 662) candidates + 1 dropped-duplicate audit row into the corpus** —
-   full detail and exact steps in the FAC 662 section above. **Top priority, next session.**
-2. **Locate pre-2024 Lakeridge minutes** — not present on the current `lh.ca` page in any form.
-3. **Confirm whether the 10 broken Umbraco-macro Lakeridge links are broken on the live site**,
+1. **Locate pre-2024 Lakeridge minutes** — not present on the current `lh.ca` page in any form.
+   **Top priority, next session.**
+2. **Confirm whether the 10 broken Umbraco-macro Lakeridge links are broken on the live site**,
    not just in our fetch — worth a Wayback Machine check for archived working versions if so.
-4. **Update registry `minutes_url` for FAC 952** to the live `lh.ca` page (current value is dead).
-5. **Partnership dedup methodology documentation** — not yet written; see Partnership Dedup
+3. **Update registry `minutes_url` for FAC 952** to the live `lh.ca` page (current value is dead).
+4. **Append Geraldton's 90 documents to `minutes_current_dated.rds`** — discovered gap, not yet
+   resolved; this merge only touched `minutes_index.csv`, `minutes_dedup_final.rds`, and
+   `minutes_dedup_marked.rds`. Confirm first whether anything downstream actually depends on
+   `minutes_current_dated.rds` directly.
+5. **Investigate the FAC 978 duplicate-row bug's root cause** — not identified this session. Not
+   blocking (the row-count fix is done), but worth knowing whether it could recur.
+6. **Partnership dedup methodology documentation** — not yet written; see Partnership Dedup
    section above.
-6. **`minutes_analytical_master.rds` finalization** — fold `_gov_v2` partnership columns into a
-   canonical master, or keep versioned governance-joined files as a permanent separate layer.
-   Should incorporate Geraldton once merged.
-7. **Whether Kingston's boundary-contamination problem is KHSC-specific or broader** — check before
+7. **`minutes_analytical_master.rds` and `minutes_analytical_master_gov_v2.rds` rebuild** — both
+   still on the original pre-Kingston 3,386-row base, never updated to include Kingston OR
+   Geraldton. When this rebuild happens, source from the now-corrected `minutes_dedup_final.rds`
+   (3,510 rows) so the Kingston duplicate-row bug isn't reintroduced. Fold `_gov_v2`'s partnership
+   columns into a canonical master, or keep versioned governance-joined files as a permanent
+   separate layer — decision still open.
+8. **Whether Kingston's boundary-contamination problem is KHSC-specific or broader** — check before
    the full ~1,879-document MinutesOnly batch runs against other combined agenda+minutes filers.
-8. **`other_nonpdf_only`, `fetch_failed`, `no_links_found` FAC lists** from the July 27 scope check
+9. **`other_nonpdf_only`, `fetch_failed`, `no_links_found` FAC lists** from the July 27 scope check
    — none scheduled; noted in the Lakeridge section above for whenever coverage work resumes.
-9. Analytical master build itself — not yet started; needs a confirmed single unified date-extraction
-   pass across the now-Kingston-and-Geraldton-inclusive corpus before that build begins.
 
 ## Engineering Principles — Minutes-Specific
 
@@ -515,3 +604,11 @@ page fetched per FAC (not a full multi-depth crawl).
 - **A document's filename is not authoritative evidence of anything** — not its date (standing
   rule), and as of the Geraldton AGM case, not even its own year. Treat filename-derived signals as
   leads to verify against the document's actual content, never as ground truth.
+- **A pre-merge baseline row count documented in this file is not authoritative either** — the
+  Kingston duplicate-row bug was found precisely because a merge script's `stopifnot()` read the
+  live file's actual row count at runtime instead of trusting the number written here. Any future
+  one-off merge script should do the same: read `nrow()` from the live file, never hardcode or
+  assume the documented baseline.
+- **When collapsing what looks like duplicate rows, verify every column matches within the group
+  first** (not just a sampled subset) — hard-halt if any column disagrees, since that would mean
+  they aren't true duplicates and shouldn't be collapsed.

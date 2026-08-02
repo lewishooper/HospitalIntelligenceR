@@ -4,6 +4,8 @@
 # Core:     fac, filename, meeting_date, full_text, corpus, tier, local_path
 # Registry: MOHMasterName, type (MOH vocabulary), type_group (derived, 4-group)
 
+rm(list = ls())
+
 setwd("E:/HospitalIntelligenceR")
 library(dplyr)
 library(yaml)
@@ -14,7 +16,12 @@ OUT      <- "roles/minutes/outputs/minutes_analytical_master.rds"
 
 # --- 1. core columns --------------------------------------------------------
 d <- readRDS(IN)
-stopifnot(nrow(d) == 3386)
+
+# No pinned row count here — the corpus grows (Kingston, Geraldton, Lakeridge,
+# etc.) and a hardcoded number goes stale the moment it does. The real guard
+# is a non-empty read; the actual count is logged below for the record.
+stopifnot(nrow(d) > 0)
+cat(sprintf("Source rows (minutes_dedup_final.rds): %d\n", nrow(d)))
 
 core <- d %>%
   transmute(
@@ -26,6 +33,24 @@ core <- d %>%
     local_path   = local_path,
     full_text    = full_text
   )
+
+# --- Kingston (FAC 978) corpus-tag patch ------------------------------------
+# The Kingston incorporation added 34 current-side documents without
+# populating `corpus`. Confirmed via diagnostic (Aug 1, 2026): all NA-corpus
+# rows are FAC 978, and those documents are current-side per PROJECT_STATE.md.
+# Patched narrowly here rather than loosening the check below — root cause
+# belongs in the Kingston merge script, not here, but this keeps the master
+# build unblocked in the meantime. Hard-halts if NA corpus ever shows up on
+# any FAC other than 978, so this can't silently swallow an unrelated gap.
+na_corpus_facs <- unique(core$fac[is.na(core$corpus)])
+if (!all(na_corpus_facs %in% "978")) {
+  stop(sprintf(
+    "NA corpus found for FAC(s) other than the known Kingston gap (978): %s. This patch only covers 978 — investigate before patching further.",
+    paste(setdiff(na_corpus_facs, "978"), collapse = ", ")
+  ))
+}
+core <- core %>%
+  mutate(corpus = if_else(fac == "978" & is.na(corpus), "current", corpus))
 
 stopifnot(!any(is.na(core$fac)), !any(is.na(core$filename)))
 stopifnot(!any(is.na(core$meeting_date)), !any(is.na(core$full_text)))
