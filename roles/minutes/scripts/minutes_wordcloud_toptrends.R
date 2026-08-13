@@ -211,6 +211,8 @@ top20_wide <- top20_by_bin %>%
 
 ft <- flextable(top20_wide) %>%
   theme_vanilla() %>%
+  bg(bg = "white", part = "all") %>%
+  color(color = "black", part = "all") %>%
   font(fontname = "Arial", part = "all") %>%
   fontsize(size = 9, part = "body") %>%
   fontsize(size = 9, part = "header") %>%

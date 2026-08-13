@@ -2,13 +2,13 @@
 project: HospitalIntelligenceR
 workstream: minutes
 type: workstream-state
-date: 2026-07-29
+date: 2026-08-02
 ---
 
 # MINUTES_STATE.md
 
 **Board Minutes Workstream — Detailed State**
-*Last Updated: July 29, 2026*
+*Last Updated: August 2, 2026*
 
 > **What This File Is.** The detailed rolling state for the board minutes workstream — corpus
 > counts, design decisions, per-hospital quirks, and what's left before the analytical master can
@@ -16,11 +16,31 @@ date: 2026-07-29
 > Pulled in deliberately when board minutes work is the active topic — not read automatically every
 > session the way `PROJECT_STATE.md` is.
 >
-> **Caveat on this version.** Rebuilt from what was directly visible in the prior monolithic
-> `PROJECT_STATE.md` (its first ~115 and last ~120 lines were readable in full; the middle,
-> ~590 lines, was not) plus subsequent sessions' own work. Individual hospital-specific narrative
-> that lived only in that invisible middle section may be missing here — review against the git
-> history of the old file if something feels absent.
+> **Correction/Update, August 2, 2026.**
+> 1. **This file briefly appeared unavailable in project knowledge earlier today** — read
+>    successfully earlier in the session, then not. Cause confirmed: Skip added a refreshed copy
+>    and deleted the old one, and project knowledge's sync caught mid-transition. The file was
+>    never actually lost, and this is unrelated to the repository-purge investigation in
+>    `FILE_INVENTORY_CHECK.md` — noted here only because the timing briefly looked alarming before
+>    Skip clarified it.
+> 2. **`minutes_analytical_master.R`** — the script that builds `minutes_analytical_master.rds` —
+>    was separately untraceable in project knowledge and in `RESOURCES.md`'s archive manifest (see
+>    `FILE_INVENTORY_CHECK.md`). Skip located and uploaded it directly.
+> 3. **`minutes_analytical_master.rds` successfully rebuilt: 3,510 rows**, sourced from the
+>    corrected Kingston-fixed, Geraldton-inclusive `minutes_dedup_final.rds`. Three patches applied
+>    to the recovered script — full detail in the Master Files table and script-recovery note below.
+> 4. **A new, previously undocumented symptom of the Kingston row anomaly was found:** 34 rows also
+>    carry `corpus = NA`, not just the already-documented `tier`/`dedup_status` vocabulary mismatch.
+>    Patched narrowly in `minutes_analytical_master.R`; root cause still not identified — see the
+>    FAC 978 addendum below.
+> 5. **W1 (Corpus Demographics / descriptive review) built** — two new scripts, publication figures
+>    anonymized at the hospital level. New section near the bottom of this file.
+>
+> **Caveat carried forward from July 25.** Rebuilt from what was directly visible in the prior
+> monolithic `PROJECT_STATE.md` (its first ~115 and last ~120 lines were readable in full; the
+> middle, ~590 lines, was not) plus subsequent sessions' own work. Individual hospital-specific
+> narrative that lived only in that invisible middle section may be missing here — review against
+> the git history of the old file if something feels absent.
 >
 > **Correction, July 27.** The July 25 version of this file stated `minutes_analytical_master.rds`
 > "does not exist yet." This was a factual error, not staleness — the file exists (3,386 rows × 10
@@ -43,13 +63,14 @@ date: 2026-07-29
 
 ---
 
-## Corpus State — Post-Kingston-Fix-and-Geraldton (July 29, 2026)
+## Corpus State — Post-Kingston-Fix-and-Geraldton (July 29, 2026; master rebuilt August 2, 2026)
 
 Both corpora carry `meeting_date`, `date_source`, and `dedup_eligible`. Dating and dedup are
-complete for legacy and current as of this session. **Kingston (FAC 978) closed July 23-25, found
-to have an undetected duplicate-row bug and corrected July 29 (see its section below). Geraldton
-(FAC 662) closed July 29 (see its section below) — merge into `minutes_dedup_final.rds`,
-`minutes_dedup_marked.rds`, and `minutes_index.csv` is complete.**
+complete for legacy and current as of July 29. **Kingston (FAC 978) closed July 23-25, found
+to have an undetected duplicate-row bug and corrected July 29 (see its section below, with an
+August 2 addendum on a related symptom). Geraldton (FAC 662) closed July 29 (see its section
+below) — merge into `minutes_dedup_final.rds`, `minutes_dedup_marked.rds`, and `minutes_index.csv`
+is complete.**
 
 **Open gap, discovered at Geraldton close-out:** the Geraldton merge appended to
 `minutes_index.csv`, `minutes_dedup_final.rds`, and `minutes_dedup_marked.rds` — but **not** to
@@ -87,7 +108,8 @@ Tiers pre-dedup (pre-Kingston figures): minutesonly 1,861 · summary 167 · pres
 Tiers post-dedup (pre-Kingston, in the master): minutesonly 1,482 · summary 146 · prescreen 30 · remainder 4.
 Kingston's current-side tier is `NA`, not the documented `kingston_minutesonly` — see the FAC 978
 section below; this mismatch was left as-is per the July 29 decision not to rewrite existing
-vocabulary, just to fix the row count.
+vocabulary, just to fix the row count. **Related symptom found August 2: `corpus` was also `NA` for
+these same rows — see the FAC 978 addendum.**
 Geraldton's tier is `minutes` (not `minutesonly` — see its section below): 90 documents, now merged
 into `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`.
 
@@ -96,21 +118,42 @@ into `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`.
 
 ### Master Files
 
-| File | Pre-Kingston | Documented post-Kingston (was WRONG, see July 29 correction) | **Confirmed, July 29 (post Kingston-fix + Geraldton)** |
-|---|---|---|---|
-| `minutes_dedup_final.rds` | 3,386 | 3,420 | **3,510** |
-| `minutes_dedup_marked.rds` (audit trail, incl. drops) | 3,803 | 3,859 | **3,950** |
-| `minutes_current_dated.rds` | 2,064 | 2,098 | **2,098 — Geraldton NOT yet appended here, see open gap above** |
-| `minutes_analytical_master.rds` | — | **3,386 rows × 10 columns — unchanged since July 25; never rebuilt to include Kingston OR Geraldton** (`fac`, `MOHMasterName`, `type`, `type_group`, `filename`, `meeting_date`, `corpus`, `tier`, `local_path`, `full_text`) | still 3,386 — rebuild still pending, see Open Items |
-| `minutes_analytical_master_gov_v2.rds` | — | **3,386 — built July 27, same pre-Kingston base as above** (adds `group_id`, `master_fac`, `partnership_dedup_status`, `partnership_duplicate_exclude`; see Partnership Dedup section) | still 3,386 — rebuild still pending |
+| File | Pre-Kingston | Documented post-Kingston (was WRONG, see July 29 correction) | **Confirmed, July 29 (post Kingston-fix + Geraldton)** | **August 2, 2026** |
+|---|---|---|---|---|
+| `minutes_dedup_final.rds` | 3,386 | 3,420 | **3,510** | unchanged, 3,510 |
+| `minutes_dedup_marked.rds` (audit trail, incl. drops) | 3,803 | 3,859 | **3,950** | unchanged, 3,950 |
+| `minutes_current_dated.rds` | 2,064 | 2,098 | **2,098 — Geraldton NOT yet appended here, see open gap above** | unchanged, still not appended |
+| `minutes_analytical_master.rds` | — | 3,386 rows × 10 columns — unchanged since July 25; never rebuilt to include Kingston OR Geraldton (`fac`, `MOHMasterName`, `type`, `type_group`, `filename`, `meeting_date`, `corpus`, `tier`, `local_path`, `full_text`) | still 3,386 — rebuild still pending | **3,510 — rebuilt, sourced from the corrected `minutes_dedup_final.rds`. See script-recovery note below.** |
+| `minutes_analytical_master_gov_v2.rds` | — | 3,386 — built July 27, same pre-Kingston base as above (adds `group_id`, `master_fac`, `partnership_dedup_status`, `partnership_duplicate_exclude`; see Partnership Dedup section) | still 3,386 — rebuild still pending | **still 3,386 — NOT rebuilt this session. Now the only master file still on the stale base; next up.** |
 
-**Why the master files were never contaminated by the Kingston duplicate-row bug:** they were built
-from the pre-Kingston 3,386-row base and have simply never been rebuilt since — an already-known,
-already-documented gap (see Open Items), not something this session discovered. The duplicate-row
-bug lived only in `minutes_dedup_final.rds` / `minutes_dedup_marked.rds`, which is exactly what got
-fixed. When the master rebuild does eventually happen, it should source from the now-corrected
-`minutes_dedup_final.rds` (3,510 rows, Kingston-fixed and Geraldton-inclusive) rather than
-regenerating anything from scratch.
+**Script-recovery note, August 2.** `minutes_analytical_master.R` was untraceable in project
+knowledge and unlisted in `RESOURCES.md` until Skip located and uploaded it directly. Confirmed
+against everything previously inferred about the master's schema: `MOHMasterName` = registry
+`name`, `corpus` is a real source column with values `"legacy"`/`"current"`, and `type_group` uses
+a 4-group hyphenated scheme (`Teaching`, `Community-Large`, `Community-Small`, `Specialty`) —
+**distinct from the strategy pipeline's 5-group em-dash scheme** (`00_prepare_data.R`). Two
+different `type_group` vocabularies for two different roles; do not conflate.
+
+Three patches applied before it would run against the current corpus:
+1. **Removed the pinned `stopifnot(nrow(d) == 3386)`.** Almost certainly a debugging tripwire from
+   an earlier session, not an intentional design choice — a hardcoded row count goes stale the
+   moment the corpus grows again. Replaced with a non-empty-read check plus a logged actual count.
+2. **Added `rm(list = ls())`** as the first line, matching the standard opener used across the
+   other minutes scripts.
+3. **Patched a `corpus`-column NA gap:** 34 rows came through with `corpus = NA` rather than
+   `"legacy"`/`"current"`, tripping the script's own validation `stopifnot`. Diagnosed via
+   `table(d$corpus, useNA = "always")` then `table(d$fac[is.na(d$corpus)])` — confirmed all 34 are
+   FAC 978 (Kingston), and Kingston's added documents are current-side per this file's own July
+   23-25 close-out narrative. Patched to `corpus = "current"` for those rows specifically, with a
+   hard-halt if NA `corpus` ever appears on any FAC other than 978. **This is a downstream patch,
+   not a root-cause fix** — whatever produced this gap lives upstream, in `minutes_dedup_final.rds`
+   itself (or whatever process wrote to it), and is still unidentified. See the FAC 978 addendum.
+
+**Why the master files sat uncontaminated-but-stale for so long:** they were built from the
+pre-Kingston 3,386-row base and simply never rebuilt between July 25 and August 2 — an
+already-known, already-documented gap, not something newly discovered. The base
+`minutes_analytical_master.rds` is now current as of August 2; `minutes_analytical_master_gov_v2.rds`
+is the one file still carrying the stale 3,386-row base and needs the same treatment next.
 
 **Open finalization decision (not yet made):** whether the partnership columns in
 `minutes_analytical_master_gov_v2.rds` get folded into a single canonical
@@ -121,7 +164,7 @@ external dependency awaiting a decision.
 
 ---
 
-## Governance Partnership Dedup — CLOSED (July 27, 2026)
+## Governance Partnership Dedup — CLOSED (July 27, 2026); rerun against current base still pending
 
 `minutes_partnership_dedup_mark.R` is the canonical partnership-marking script, superseding
 `minutes_governance_join.R` / `minutes_analytical_master_gov.rds` from the July 22 session (that
@@ -135,14 +178,17 @@ regardless of date coincidence), then classifies each in-window date as `shared_
 FAC present) or `unique_to_one_fac`. Only `shared_date` rows where the master FAC's document is
 present get the non-master copy excluded.
 
-**Run confirmed clean, July 27 (against the pre-Kingston, pre-Geraldton 3,386-row master — see
-Master Files table above; not affected by the July 29 duplicate-row fix, since that master has
-never been rebuilt):**
+**Run confirmed clean, July 27 (against the pre-Kingston, pre-Geraldton 3,386-row master):**
 - Integrity checks passed (no FAC in >1 confirmed group; single `minutes_filed_under` per group).
 - 3,386 rows in / 3,386 out — no fan-out.
 - Zero `unclassified_investigate` rows (the hard-halt safety net never fired).
 - Zero rows needing manual review.
 - **260 documents flagged `partnership_duplicate_exclude = TRUE`.**
+
+**Note added August 2:** this run's 3,386-row basis is now stale relative to the rebuilt
+3,510-row `minutes_analytical_master.rds`. `minutes_partnership_dedup_mark.R` will need to be
+re-run against the current base once `minutes_analytical_master_gov_v2.rds` itself is rebuilt (see
+Open Items) — not done this session.
 
 | `group_id` | excluded | kept_master | standalone | outside_window |
 |---|---|---|---|---|
@@ -175,12 +221,14 @@ in this run (no shared dates within the group as currently scoped) — harmless 
 1. **Methodology documentation** — decided to write before further Lakeridge work (logic
    is fresh; no technical dependency forces a particular order), target
    `docs/narratives/partnership_dedup_method.md`. Not yet written.
-2. **`minutes_analytical_master.rds` finalization** — see Master Files table above. Must now
-   incorporate the corrected (post-duplicate-fix) Kingston counts as well as Geraldton.
+2. **`minutes_analytical_master.rds` finalization — base file DONE, August 2.** The base master now
+   incorporates the corrected (post-duplicate-fix) Kingston counts as well as Geraldton.
+   `minutes_analytical_master_gov_v2.rds` still needs the same rebuild, followed by a re-run of
+   `minutes_partnership_dedup_mark.R` against the new base — neither done yet.
 
 ---
 
-## FAC 978 (Kingston Health Sciences Centre) — CLOSED July 23-25, 2026; duplicate-row bug found and fixed July 29, 2026
+## FAC 978 (Kingston Health Sciences Centre) — CLOSED July 23-25, 2026; duplicate-row bug found and fixed July 29, 2026; related symptom found and patched August 2, 2026
 
 ### History (July 23, prior session)
 
@@ -248,7 +296,8 @@ against the rest of the corpus either.
   touched anywhere in this process.
 
 **As documented on July 25: "FAC 978 is closed. No open items remain specific to this hospital."
-That was correct as far as it went — but see the July 29 addendum immediately below.**
+That was correct as far as it went — but see the July 29 addendum immediately below, and the
+further August 2 addendum after it.**
 
 ### Addendum, July 29, 2026 — duplicate-row bug found and fixed
 
@@ -288,6 +337,27 @@ all along — the projection was right, the interim actuals were wrong.
 `tier`/`dedup_status` vocabulary mismatch becomes a problem for any downstream script that filters
 on `tier == "kingston_minutesonly"` specifically (it would silently exclude these 34/22 rows today),
 note it here.
+
+### Addendum, August 2, 2026 — related symptom found and patched, root cause still open
+
+Building `minutes_analytical_master.rds` against the corrected 3,510-row `minutes_dedup_final.rds`
+surfaced a further symptom of the same unresolved anomaly: the same 34 FAC 978 rows that carry
+`tier = NA` also carry **`corpus = NA`**, rather than `"legacy"`/`"current"`. Not previously
+documented — the July 29 diagnostic focused on `tier`/`dedup_status`, and nothing in that session's
+work read or validated the `corpus` column specifically.
+
+Confirmed via `table(d$corpus, useNA = "always")` then `table(d$fac[is.na(d$corpus)])`: all 34 are
+FAC 978, consistent with the already-known pattern. Since these are Kingston's current-side
+documents per the July 23-25 close-out narrative above, `corpus = "current"` is the correct value.
+
+**Patched in `minutes_analytical_master.R` itself** — `corpus` set to `"current"` for
+`fac == "978" & is.na(corpus)`, with a hard-halt if NA `corpus` ever appears on any other FAC. This
+is a downstream patch in the master-build script, **not a fix to `minutes_dedup_final.rds` itself**.
+The root cause producing both the `tier`/`dedup_status` mismatch and this `corpus` gap is still not
+identified — same open item as July 29, now with one more confirmed symptom. Whatever script
+originally wrote these 34 rows into `minutes_dedup_final.rds` is itself one of the scripts flagged
+as unaccounted-for in `FILE_INVENTORY_CHECK.md`; finding it would likely resolve both symptoms at
+once rather than requiring separate patches each time a new downstream script surfaces another one.
 
 ---
 
@@ -456,6 +526,8 @@ Lakeridge, which remains untouched and is next up.**
   are broken on the live site too (vs. only in our fetch).
 - Nothing **older than January 2024** appears on this page in any form — likely paginated/archived
   elsewhere on the site, or reachable only via a "load more" control. Not yet located.
+- **No update this session** — still blocking the broader project/minutes-state sync it was already
+  blocking before August 2.
 
 ### Registry-wide scope check (63 FACs with `board.minutes_found == 'Y'`)
 
@@ -485,6 +557,65 @@ page fetched per FAC (not a full multi-depth crawl).
   investigated. Note: 644 and 967 are the confirmed Cornwall Hotel Dieu/Cornwall Community
   duplicate pair (see Known Hospital-Specific Quirks) — expected to behave as one hospital if this
   list is ever pursued.
+
+---
+
+## W1 Descriptive Review — Built, August 2, 2026
+
+Purely descriptive corpus profile — coverage, timespan, word count, meeting frequency, term
+frequency. No lexicon, no LLM classification, no analytical/inferential claims. Feeds the
+corpus-description section of Paper 2 ("Strategy and Board Decisions"). Built across two scripts,
+both writing to `roles/minutes/outputs/figures/exploratory/` (exploratory tier, not yet
+publication-final).
+
+**`minutes_descriptive_review.R`** — coverage, timespan, word count, meeting frequency:
+- Coverage and timespan figures were reworked mid-build for publication: no hospital names or FACs
+  in any output figure — one unlabeled point per hospital, grouped by `type_group` only. Known
+  coverage gaps (e.g. Lakeridge) marked by shape, not name.
+- Word count extended to three views: distribution (histogram), average by hospital type (bar +
+  SE), and average over time by hospital type (line, raw yearly means only — no smoothing/modeling,
+  to stay on the descriptive side of the descriptive/inferential line). The over-time chart's colour
+  palette is a local override, not the project's fixed `type_colours` — the fixed palette's teal
+  (Community-Large) and green (Specialty) were found illegible once lines overlapped on a time
+  series. One-off, documented in the script; the fixed palette stays authoritative everywhere else.
+- Meeting frequency built as originally scoped, with 2020 (COVID) flagged explicitly rather than
+  smoothed over.
+- Section 5 (known limitations) is intentionally prose-only, not code — not yet drafted, deferred
+  until the actual figures have been reviewed.
+
+**`minutes_wordcloud_toptrends.R`** — corpus-wide word cloud and top-20-words-by-period table:
+- Originally built as a 4-panel cloud faceted by hospital type; replaced with a single corpus-wide
+  cloud (150 terms, frequency-coloured, 10×10in, poster/cover candidate) after the per-type
+  comparison proved not useful — separate top-frequency clouds mostly surfaced the same generic
+  operational words in every panel, at real compute cost.
+- Stopword list combines standard English stopwords, a hand-built governance-procedural list
+  (moved, seconded, carried, quorum, etc.), a generic org-boilerplate list, and every word appearing
+  in any registry hospital name — the last specifically to prevent a hospital re-identifying itself
+  through its own name showing up prominently in the cloud. Flagged in the script as a first pass,
+  not a settled taxonomy.
+- Top-20-words-by-period table uses dynamic 5-year time bins spanning the corpus's actual date
+  range (not the strategy pipeline's Pre-COVID/Early-Recovery/Current era scheme, which only covers
+  2018-2026 and would drop most of the minutes legacy corpus), and ranks by rate per 10,000 tokens
+  within each bin rather than raw count, so a bin with more documents doesn't mechanically dominate.
+- **Table rendering bug resolved.** Initially rendered black text on a near-black background —
+  the same defect flagged as an open item on July 29 ("needs `sessionInfo()` output before
+  patching"). `sessionInfo()` collected this session: no `webshot`/`webshot2`/`chromote` loaded,
+  ruling out a headless-browser dark-mode theory — `flextable::save_as_image()` is using its native
+  `ragg`/`gdtools` raster path instead. Root cause in that raster path not conclusively identified,
+  but explicitly forcing `bg = "white"` / `color = "black"` on every table part (not just
+  header/footer) resolved it. Confirmed working.
+
+**Possible next step, not built:** a distinctiveness/keyness measure (words disproportionately
+common in one hospital type relative to the others) would likely surface real foci differences
+better than the abandoned parallel top-frequency clouds. Offered, not yet requested.
+
+Figures/tables written: `descrev_01_coverage_by_type.png`, `descrev_01b_coverage_by_type_tier.png`,
+`descrev_02_timespan_by_type.png`, `descrev_03_wordcount_hist.png`,
+`descrev_03b_wordcount_by_type.png`, `descrev_03c_wordcount_trend_by_type.png`,
+`descrev_04_frequency_by_year.png`, `descrev_05_wordcloud_corpuswide.png`,
+`tbl_descrev_top20_by_period.png`.
+
+Full session narrative: `SessionSummary2026-08-02.md`.
 
 ---
 
@@ -552,7 +683,9 @@ page fetched per FAC (not a full multi-depth crawl).
   (42/42 identical filenames), 967 canonical. Dropped at merge, not flagged.
 - **FAC 978 (Kingston):** CLOSED July 23-25; duplicate-row bug found and fixed July 29 — see full
   section above. Surviving rows carry non-canonical `tier`/`dedup_status` values by deliberate
-  decision (not rewritten). Root cause of the duplication itself not identified.
+  decision (not rewritten); a related `corpus = NA` symptom on the same 34 rows was found and
+  patched (downstream only) August 2. Root cause of the underlying duplication itself still not
+  identified.
 - **FAC 596 (Alliston Stevenson):** well represented in legacy but registry shows
   `access_flag: withdrawn` / `extraction_status: pending` — not in the current corpus at all. A
   coverage/backfill case, not a dedup case.
@@ -572,20 +705,28 @@ page fetched per FAC (not a full multi-depth crawl).
    resolved; this merge only touched `minutes_index.csv`, `minutes_dedup_final.rds`, and
    `minutes_dedup_marked.rds`. Confirm first whether anything downstream actually depends on
    `minutes_current_dated.rds` directly.
-5. **Investigate the FAC 978 duplicate-row bug's root cause** — not identified this session. Not
-   blocking (the row-count fix is done), but worth knowing whether it could recur.
+5. **Investigate the FAC 978 row anomaly's root cause** — still not identified as of August 2, now
+   with two confirmed symptoms (`tier`/`dedup_status` mismatch, and `corpus = NA`) both traced to
+   the same 34 rows. Not blocking (both symptoms are patched downstream), but worth knowing whether
+   it could recur, and whether the same script produced both. Likely the same script flagged as
+   unaccounted-for in `FILE_INVENTORY_CHECK.md`.
 6. **Partnership dedup methodology documentation** — not yet written; see Partnership Dedup
    section above.
-7. **`minutes_analytical_master.rds` and `minutes_analytical_master_gov_v2.rds` rebuild** — both
-   still on the original pre-Kingston 3,386-row base, never updated to include Kingston OR
-   Geraldton. When this rebuild happens, source from the now-corrected `minutes_dedup_final.rds`
-   (3,510 rows) so the Kingston duplicate-row bug isn't reintroduced. Fold `_gov_v2`'s partnership
-   columns into a canonical master, or keep versioned governance-joined files as a permanent
-   separate layer — decision still open.
+7. **`minutes_analytical_master_gov_v2.rds` rebuild** — the base `minutes_analytical_master.rds`
+   was rebuilt August 2 (3,510 rows), but `_gov_v2` is still on the stale pre-Kingston 3,386-row
+   base. Once rebuilt, `minutes_partnership_dedup_mark.R` needs re-running against it — the July 27
+   run's 260-document partnership-exclude result is only confirmed valid against the old base. Fold
+   `_gov_v2`'s partnership columns into a canonical master, or keep versioned governance-joined
+   files as a permanent separate layer — decision still open.
 8. **Whether Kingston's boundary-contamination problem is KHSC-specific or broader** — check before
    the full ~1,879-document MinutesOnly batch runs against other combined agenda+minutes filers.
 9. **`other_nonpdf_only`, `fetch_failed`, `no_links_found` FAC lists** from the July 27 scope check
    — none scheduled; noted in the Lakeridge section above for whenever coverage work resumes.
+10. **W1 descriptive review Section 5 (known limitations)** — intentionally left prose-only, not
+    yet drafted. Do once the built figures have actually been reviewed, not before.
+11. **Repository gap-hunt still in progress** (`FILE_INVENTORY_CHECK.md`) — one recovery confirmed
+    (`minutes_analytical_master.R`); the Kingston/Geraldton/partnership-dedup script chain remains
+    unaccounted-for in project knowledge and `RESOURCES.md`.
 
 ## Engineering Principles — Minutes-Specific
 
@@ -608,7 +749,10 @@ page fetched per FAC (not a full multi-depth crawl).
   Kingston duplicate-row bug was found precisely because a merge script's `stopifnot()` read the
   live file's actual row count at runtime instead of trusting the number written here. Any future
   one-off merge script should do the same: read `nrow()` from the live file, never hardcode or
-  assume the documented baseline.
+  assume the documented baseline. **August 2 corollary:** the same applies to hardcoded guard
+  values inside recovered/older scripts — `minutes_analytical_master.R`'s pinned `stopifnot(nrow(d)
+  == 3386)` was itself exactly this anti-pattern, and was replaced with a logged actual count rather
+  than a new hardcoded number.
 - **When collapsing what looks like duplicate rows, verify every column matches within the group
   first** (not just a sampled subset) — hard-halt if any column disagrees, since that would mean
   they aren't true duplicates and shouldn't be collapsed.

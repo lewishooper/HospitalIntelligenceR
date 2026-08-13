@@ -6,7 +6,7 @@
 #
 # Design basis: T1-S1 hand-labelling of 39 PDFs (June 13, 2026)
 # Key findings from labelling that shape this classifier:
-#   - "Summary" is a real doc_class: minutes where motions are absent but the
+#   -  "Summary" is a real doc_class: minutes where motions are absent but the
 #     structural header and attendance blocks are intact. corpus_include = TRUE.
 #     Observed at FACs 858, 905, 967, 644 — mostly Community Large.
 #   - Consent agenda is near-universal (35/37 corpus-include docs used it).

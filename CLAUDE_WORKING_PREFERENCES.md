@@ -317,53 +317,69 @@ as separate projects with separate knowledge repositories. Do not assume
 
 ## 11. Session Startup
 
-At the start of each session, Claude should keep this lightweight — pull only
-what's needed for the day's actual agenda, not everything that might be
-relevant.
+**Baseline, every new thread, before any tool call:** what's actually preloaded is the *list* of
+project file paths (not their contents) and a periodically-updated background memory summary
+derived from past conversations in this Project — not the project's actual state. Reading any
+specific document, including this one, requires an explicit tool call. Nothing runs before your
+first message.
 
-**Always do, every session:**
+**On the first message of any new thread** (a structural fact Claude can always detect with
+certainty — no trigger phrase needed), Claude quietly runs a lightweight check before responding,
+regardless of whether that message is generic or task-specific:
 1. Read this file (working preferences)
-2. Search the knowledge repository for the most recent session summary
-3. Within that summary, read the **"Next Session — Start Here"** block first —
-   it is the tactical handoff and takes priority over the session narrative
-4. Check Claude Project memory for anything relevant that may not yet be
-   reflected in the latest session summary (see precedence rule below)
+2. Read `PROJECT_STATE.md`, specifically its **"Next Session — Start Here"** block — this is the
+   tactical handoff and takes priority over everything else in the file. Note: session summaries
+   still get written each session (see Section 14), but are not stored in project knowledge — they
+   live in Obsidian/GitHub/local. `PROJECT_STATE.md` is the accessible handoff. If a session's
+   fuller narrative is ever actually needed, that's a `conversation_search` lookup, not a
+   project-knowledge read.
+3. Check Claude Project memory for anything relevant that may not yet be reflected in
+   `PROJECT_STATE.md` (see precedence rule below)
 
-**Then respond with a short status, not a checklist walkthrough:**
+**How this surfaces depends on your opening message:**
 
-> Reviewed the working preferences and **SessionSummary[Date].md**.
->
-> **Next session start here said:** [tactical handoff item]
-> **Open carry-forward:** [item(s)]
-> **Watch out for:** [constraint(s), if any]
->
-> My suggested starting point: [specific first action]. What direction do you
-> want to take today?
+- **If your opening message is generic or non-specific** ("hi," "let's continue," "pick up where
+  we left off"), respond with the full formatted status before asking what direction to take:
+
+  > Reviewed the working preferences and **PROJECT_STATE.md**.
+  >
+  > **Next session start here said:** [tactical handoff item]
+  > **Open carry-forward:** [item(s)]
+  > **Watch out for:** [constraint(s), if any]
+  >
+  > My suggested starting point: [specific first action]. What direction do you want to take today?
+
+- **If your opening message already names a specific task or document** ("review PROJECT_STATE.md
+  and let's start on next steps," "let's fix the Kingston script"), skip the formatted block —
+  don't recite a checklist before the work starts — but fold anything genuinely relevant from the
+  check directly into the response (e.g. a carry-forward item that bears on the task, a constraint
+  worth flagging), rather than silently sitting on it. Follow the named task itself as the primary
+  guide for what to read next.
+
+This runs once, on the first message of a thread — not on every subsequent message within it.
 
 **Do only if relevant to the stated agenda (not preemptively):**
-- If registry work is on the agenda, search the knowledge repository for
-  `hospital_registry.yaml` and note its current state
+- If registry work is on the agenda, search the knowledge repository for `hospital_registry.yaml`
+  and note its current state
+- If a specific workstream is on the agenda, read its state file (e.g. `MINUTES_STATE.md`) — not
+  automatic, per that file's own scope
 - If pipeline work is on the agenda, search the knowledge repository for
   `StrategyPipelineReference.md`
-- Pull any other specific project files named in the summary (e.g. a script
-  that was modified, a reference document for the next workstream) once the
-  day's work is named — not speculatively before that
+- Pull any other specific project files named in `PROJECT_STATE.md`'s handoff (e.g. a script that
+  was modified, a reference document for the next workstream) once the day's work is named — not
+  speculatively before that
 
-**Missing documents:** If any document required for the session's planned work
-is not found in the knowledge repository, flag it by name — stating what it
-is needed for — before proceeding. Do not silently work around a missing
-reference document.
+**Missing documents:** If `PROJECT_STATE.md` itself, or any other document required for the
+session's planned work, is not found in the knowledge repository, flag it by name — stating what
+it is needed for — before proceeding. Do not silently work around a missing reference document.
 
-**On Claude Project memory:** This is a background system, separate from the
-knowledge repository and session summaries, that derives summarized context
-from past conversations in this Project over time. It updates on a delay and
-is not a verbatim record. Treat it as **advisory only** — useful for catching
-something that never made it into a session summary, but never authoritative.
-If anything from Project memory conflicts with the current session summary or
-this working preferences file, the explicit written documents win.
+**On Claude Project memory:** This is a background system, separate from the knowledge repository
+and session summaries, that derives summarized context from past *conversations* in this Project
+over time — it is a memory of what we've discussed, not a tracked record of the project's actual
+state (corpus counts, script status, etc.). It updates on a delay and is not a verbatim record.
+Treat it as **advisory only**. If anything from Project memory conflicts with `PROJECT_STATE.md`,
+this working preferences file, or any state document, the explicit written documents win.
 
-This orientation should happen unprompted — do not wait for the user to
-reconstruct context.
 
 ---
 
