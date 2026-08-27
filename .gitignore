@@ -35,14 +35,14 @@ analysis/outputs/
 # -----------------------------------------------------------------------------
 dev/
 # Ignore the docs directory contents
+# -----------------------------------------------------------------------------
+# Documentation
+# -----------------------------------------------------------------------------
 docs/*
-
-# Re-include the publications folder itself
 !docs/publications/
-
-# (Optional safety) Ensure contents inside publications are tracked
-!docs/Publications/**
-
+!docs/publications/**
+desktop.ini
+docsLinked/
 # -----------------------------------------------------------------------------
 # R environment files
 # -----------------------------------------------------------------------------
