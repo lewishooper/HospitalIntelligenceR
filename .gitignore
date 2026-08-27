@@ -34,10 +34,14 @@ analysis/outputs/
 # Dev/sandbox
 # -----------------------------------------------------------------------------
 dev/
-docs/responsesTypora/
-docs/
-docsold/
+# Ignore the docs directory contents
+docs/*
 
+# Re-include the publications folder itself
+!docs/publications/
+
+# (Optional safety) Ensure contents inside publications are tracked
+!docs/publications/**
 
 # -----------------------------------------------------------------------------
 # R environment files
