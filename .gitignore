@@ -41,7 +41,7 @@ docs/*
 !docs/publications/
 
 # (Optional safety) Ensure contents inside publications are tracked
-!docs/publications/**
+!docs/Publications/**
 
 # -----------------------------------------------------------------------------
 # R environment files
