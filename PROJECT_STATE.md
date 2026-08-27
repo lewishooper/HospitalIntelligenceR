@@ -1,13 +1,13 @@
 ---
 project: HospitalIntelligenceR
 type: project-state
-date: 2026-08-02
+date: 2026-08-27
 ---
 
 # PROJECT_STATE.md
 
 **HospitalIntelligenceR — Dashboard**
-*Last Updated: August 2, 2026*
+*Last Updated: August 27, 2026*
 
 > **What This File Is.** A short, always-read-in-full dashboard: what's true right now, and what
 > happens next. Confirmed today (per Section 11 of `CLAUDE_WORKING_PREFERENCES.md`): this file is
@@ -18,6 +18,23 @@ date: 2026-08-02
 > (`MINUTES_STATE.md`, etc.), not here. If this file starts growing past a page or two again, split
 > more detail out — don't let it re-absorb narrative. Overwrite each session; GitHub keeps the
 > history.
+>
+> **What Changed August 27, 2026.** A new workstream, not a continuation of the corpus-building
+> work above — the `TestCode` pilot (a deliberately isolated Claude Code proving ground, not part of
+> this project's repo) reached a GO decision on an LLM-based domain-match approach for classifying
+> board minutes against the Decision Taxonomy, and migration into this project's `minutes` role
+> began.
+> - Reviewed the TestCode pilot's Post-Review development plan and migration document; confirmed no
+>   blockers (schema match confirmed, no predecessor code conflict, no naming collision) and
+>   flagged one sequencing dependency (Workstream A's later validation steps should wait for the
+>   pending Lakeridge-triggered master rebuild, not run before it).
+> - Drafted `BoardDecisionTaxonomy.md` v2, implementing all 8 items from the plan's Workstream A: a
+>   new Oversight sub-tier under Governance & Compliance, a new 9th domain (Community Relations &
+>   Partnerships), a general per-unit cross-domain output rule (corrected same-day after an initial
+>   draft wrongly attached fixed domain pairings to specific items), and several new specific items.
+> - All of Skip's judgment calls in the draft reviewed and confirmed same day — no open judgment
+>   calls remain in the document.
+> - Full narrative in `SessionSummary2026-08-27.md`.
 >
 > **What Changed August 2, 2026.** A full day across two threads:
 > - Recovered `minutes_analytical_master.R` (untraceable in project knowledge and `RESOURCES.md`;
@@ -69,33 +86,56 @@ date: 2026-08-02
 
 ## Next Session — Start Here
 
-1. **W1 descriptive review needs a look before it's called done.** Two scripts
+1. **`BoardDecisionTaxonomy.md` v2 needs to be re-parsed into `board_taxonomy_reference.rds` —
+   top priority.** The taxonomy revision itself is done and fully signed off (see item 2 below),
+   but the prior parser was tied to the superseded TestCode two-pass pipeline and doesn't handle
+   v2's structure — specifically the new `Sub-Tier` column (Governance & Compliance only) and the
+   Coding Rules / Procedural Markers sections that sit outside the per-domain tables. This is the
+   concrete blocking step before Workstream B (multi-domain output) or Workstream C (prompt
+   tuning) can proceed. Full detail in `MINUTES_STATE.md`'s new "Domain-Match Funnel" section.
+
+2. **All of Skip's judgment calls on the taxonomy v2 draft are signed off.** Three items were
+   flagged for confirmation and all three are resolved: the Oversight general catch-all item
+   (confirmed as designed), the new Community Relations & Partnerships domain (confirmed as a 9th
+   domain), and Liaison Committee routing (confirmed under Community Relations & Partnerships,
+   with a third item — Partnerships reports and updates — added to that domain per Skip's
+   direction). No open judgment calls remain in the document itself. What's still open is the
+   re-parse (item 1) and Skip's sign-off against real flagged sample rows from the 100-unit review
+   — those two together are Workstream A's actual gate, per the TestCode Post-Review plan.
+
+3. **Confirm physical TestCode migration status.** Not yet confirmed whether Skip has copied the
+   ready-to-port scripts into `E:/HospitalIntelligenceR/roles/minutes/` and archived the superseded
+   two-pass files, per the Migration Document's Sections 1-3.
+
+4. **W1 descriptive review needs a look before it's called done.** Two scripts
    (`minutes_descriptive_review.R`, `minutes_wordcloud_toptrends.R`) are built and running clean,
    writing to `roles/minutes/outputs/figures/exploratory/`. Section 5 (known limitations) is
    intentionally still prose-only, not yet drafted — do that once the actual figures have been
    reviewed, not before. Full detail in `MINUTES_STATE.md` and `SessionSummary2026-08-02.md`.
 
-2. **Kingston's `corpus`-column NA gap is patched, not fixed at the root.** 34 rows in
+5. **Kingston's `corpus`-column NA gap is patched, not fixed at the root.** 34 rows in
    `minutes_dedup_final.rds` still get their `corpus` value corrected inside
    `minutes_analytical_master.R` rather than upstream. Whatever script performed the Kingston
    merge into `minutes_dedup_final.rds` is itself one of the scripts flagged as unaccounted-for in
    `FILE_INVENTORY_CHECK.md` — the same recovery process that found `minutes_analytical_master.R`
-   this session would be the way to find it too.
+   would be the way to find it too.
 
-3. **Lakeridge (952) — still no word.** Registry's stored `minutes_url` is dead (confirmed HTTP
+6. **Lakeridge (952) — still no word.** Registry's stored `minutes_url` is dead (confirmed HTTP
    404); the correct live page is
    `lh.ca/about-us/leadership-team/board-of-trustees/board-agendas-and-board-minutes/`. Nothing
-   about this changed today.
+   about this has changed since August 2. Note the new dependency from item 1's workstream:
+   Workstream A's later validation steps (re-running the 100-unit sample, then the full-corpus run)
+   should wait for the master rebuild that Lakeridge's response will trigger, not run before it.
 
-4. **Today's housekeeping is not done yet** — session summary is written
-   (`SessionSummary2026-08-02.md`), but GitHub commit, Obsidian archive, and re-upload of all four
-   touched documents (`PROJECT_STATE.md`, `MINUTES_STATE.md`, `CLAUDE_WORKING_PREFERENCES.md`,
-   `Project_monitoring_issues.md`) to project knowledge are still pending. See Session-End
-   Checklist below — it's longer than usual today because four documents moved, not two.
+7. **This session's housekeeping is not done yet** — session summary is written
+   (`SessionSummary2026-08-27.md`), but GitHub commit, Obsidian archive, and re-upload of touched
+   documents (`PROJECT_STATE.md`, `MINUTES_STATE.md`, and the new `BoardDecisionTaxonomy.md` v2
+   once re-parsed) to project knowledge are still pending. See Session-End Checklist below.
 
-Full step-by-step detail for the master rebuild, the Kingston patch diagnostic, and the W1 build is
-in `MINUTES_STATE.md`. Full detail on the Section 11 revision and the monitoring-issues update is
-in `SessionSummary2026-08-02.md`.
+Full step-by-step detail on the taxonomy revision and the domain-match funnel migration is in
+`MINUTES_STATE.md`'s new "Domain-Match Funnel" section and in `SessionSummary2026-08-27.md`. Full
+step-by-step detail for the master rebuild, the Kingston patch diagnostic, and the W1 build is in
+`MINUTES_STATE.md` and `SessionSummary2026-08-02.md`.
 
 ---
 
@@ -104,6 +144,7 @@ in `SessionSummary2026-08-02.md`.
 | Workstream | State File | Status |
 |---|---|---|
 | Board Minutes | `roles/minutes/MINUTES_STATE.md` | `minutes_analytical_master.rds` rebuilt (3,510 rows, Kingston + Geraldton included); W1 descriptive review built; Lakeridge (952) still open; Kingston `corpus` gap patched downstream only |
+| Domain-Match Funnel (Board Decision Taxonomy) | `roles/minutes/MINUTES_STATE.md` (new section) | TestCode pilot migration in progress; taxonomy v2 drafted and fully signed off by Skip; **not yet re-parsed into `board_taxonomy_reference.rds`** — top priority next session; physical file migration into the repo not yet confirmed |
 | Strategic Plans | *(not yet split out)* | Draft 7 in external review; not blocked by pipeline work |
 | Governance Partnership Curation | *(tracked in MINUTES_STATE.md)* | Closed July 27; methodology write-up still pending |
 | HIT Analytics | *(not yet split out)* | Dormant; `hit_02_strategy_join.R` and downstream in queue |
@@ -166,26 +207,33 @@ session. Confirm whether `_gov_v2` needs the same treatment before Paper 2 work 
 | Semantic similarity toolchain for W6B Tier 2? | W6B |
 | Model selection for bulk LLM passes (RTX 3090, 24GB, now installed) | W3, W4, W5 — head-to-head accuracy test on hand-coded validation sample recommended before committing; version-lock model tag and quantization for methods section |
 | Canonical folder for standards documents (`figure_standards.md`, `style_guide.md`, etc.) | Cross-reference paths across all docs |
+| Where does the "quantify board effort via domain × action-type × authority-tier" domain-match workstream fit the five-paper roadmap — Paper 2 addition, new analytics-menu item, or standalone? | Board Minutes, Paper 2 |
 
 ---
 
 ## Session-End Checklist
 
-**Four documents moved today, not the usual two-or-three — check each one individually rather than
-treating this as a routine close-out.**
+**August 27, 2026 session — two documents moved (`MINUTES_STATE.md`, `PROJECT_STATE.md`), plus one
+new standalone draft not yet a tracked project document (`BoardDecisionTaxonomy_v2_DRAFT.md`).**
 
-- [x] Write the session summary to `docs/SessionSummaries/SessionSummary2026-08-02.md` — **done**
+- [x] Write the session summary to `docs/SessionSummaries/SessionSummary2026-08-27.md` — **done**
 - [x] Update the relevant workstream state file (`MINUTES_STATE.md`) — **done**
 - [x] Update this file (`PROJECT_STATE.md`) — overwrite, dashboard only — **done**
-- [x] Update `CLAUDE_WORKING_PREFERENCES.md` (Section 11 revision) — **done**
-- [x] Update `Project_monitoring_issues.md` (August 8 date fix + new reference section) — **done**
-- [x] Archive dated copies of all updated documents to Obsidian (four documents today, not two)
-- [x] Commit everything to GitHub — confirm all four are actually tracked, not just the usual pair
-- [x] Re-upload all four to project knowledge: `PROJECT_STATE.md`, `MINUTES_STATE.md`,
-      `CLAUDE_WORKING_PREFERENCES.md`, `Project_monitoring_issues.md`
+- [ ] Re-parse `BoardDecisionTaxonomy.md` v2 into `board_taxonomy_reference.rds` — **not done, top
+      priority next session, see Next Session — Start Here item 1**
+- [ ] Save `BoardDecisionTaxonomy_v2_DRAFT.md` into the repo (replacing v1) and re-upload to project
+      knowledge — **not done, pending the re-parse above**
+- [ ] Confirm physical TestCode file migration into `E:/HospitalIntelligenceR/roles/minutes/` per
+      the Migration Document — **not confirmed done**
+- [ ] Archive dated copies of `MINUTES_STATE.md` and `PROJECT_STATE.md` to Obsidian
+- [ ] Commit `MINUTES_STATE.md` and `PROJECT_STATE.md` to GitHub
+- [ ] Re-upload `MINUTES_STATE.md` and `PROJECT_STATE.md` to project knowledge
 - [x] Re-upload `hospital_registry.yaml` to project knowledge when it changes locally *(not changed
       this session — N/A)*
-- [x] Confirm `hospital_registry.yaml` is closed in RStudio before any patch run
-- [x] Confirm `TEST_FAC` / `TARGET_FAC` / `TEST_FILENAME` are `NULL` in any script queued for a batch run
+- [x] Confirm `hospital_registry.yaml` is closed in RStudio before any patch run *(N/A — no scripts
+      run against it this session)*
+- [x] Confirm `TEST_FAC` / `TARGET_FAC` / `TEST_FILENAME` are `NULL` in any script queued for a batch
+      run *(N/A — no batch scripts run this session)*
 - [ ] Review the three-document close-out process itself, due Sunday August 8, 2026 (deferred from
-      August 1) — not yet due
+      August 1) — **overdue; not reviewed as of August 27. Flag for the next session regardless of
+      today's other work.**
