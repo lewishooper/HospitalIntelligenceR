@@ -2,19 +2,88 @@
 project: HospitalIntelligenceR
 workstream: minutes
 type: workstream-state
-date: 2026-08-27
+date: 2026-08-28
 ---
 
 # MINUTES_STATE.md
 
 **Board Minutes Workstream — Detailed State**
-*Last Updated: August 27, 2026*
+*Last Updated: August 28, 2026*
 
 > **What This File Is.** The detailed rolling state for the board minutes workstream — corpus
 > counts, design decisions, per-hospital quirks, and what's left before the analytical master can
 > be finalized. Split out from `PROJECT_STATE.md` on July 25, 2026 to keep the dashboard short.
 > Pulled in deliberately when board minutes work is the active topic — not read automatically every
 > session the way `PROJECT_STATE.md` is.
+>
+> **Update, August 28, 2026.** Taxonomy re-parse plus a review of the three TestCode scripts
+> against it — see the "Domain-Match Funnel" section below for full detail, summarized here:
+> 1. **`board_taxonomy_reference.rds` re-parsed from `BoardDecisionTaxonomy.md` v2.** New parser
+>    (`taxonomy_parse_v2.R`) — the old one is untraceable in project knowledge/`RESOURCES.md`,
+>    same pattern as `minutes_analytical_master.R` (Aug 2). 45 specific items across 9 domains
+>    confirmed; also produces `board_taxonomy_procedural.rds` and `board_taxonomy_coding_rules.txt`.
+> 2. **In-Camera / Closed Meeting conflict found and resolved** (Skip's direction): Stage 0 was
+>    fully excluding in-camera mentions before Stage 2 ever saw them, but v2 wants them tracked as
+>    a Flag-Only frequency signal, not excluded. Content was never at risk either way — the
+>    extraction mandate already ensures actual closed-session content is never captured from
+>    source; this is about counting the *mention* of going in-camera in the public open minutes.
+>    Fixed in `step0_extract_structure.R` and `step2_domain_match_poc.R`.
+> 3. **Domain-name canonicalization locked down across all 9 domains** (Skip's direction, broader
+>    than the original single-domain ask): the `Corporate/Constitutional` vs
+>    `Corporate / Constitutional` drift (Coding Rule 4) was a symptom of two independently-typed
+>    files drifting, not a punctuation problem specific to that one domain. Locked down an ASCII
+>    snake_case slug (e.g. `Corporate_Constitutional`) as the canonical/matching identifier for all
+>    nine domains, generated once by the parser, never hand-retyped — with the original
+>    human-readable heading kept as `domain_display` for prose/chart/publication use only.
+>    `DOMAIN_KEYWORDS` updated to match; verified programmatically identical to the parser's output.
+> 4. **Workstream A's sign-off, against real flagged sample rows from the 100-unit review — DONE,
+>    same day.** Skip uploaded the actual `step2_domain_match_test_qwen3_32b.csv` from the Aug
+>    24/26 TestCode run and we checked every cited unit against its real text (not just the
+>    taxonomy document's abstract reasoning). Findings:
+>    - **Coding Rule 1 (committee-minutes-receipt), units 6/8/11/16/17:** 4 of 5 confirm cleanly —
+>      thin/no-content committee reports (Professional Staff Association, Corporate Resources
+>      Committee, VP Operations and Capital Planning, Governance Committee) that got `NONE` now
+>      correctly route by committee subject-matter. **One flagged, not resolved:** unit 17
+>      (952_2021-09-16) has a heading/body mismatch ("Resources Committee" heading, "Governance
+>      Committee" body text) that looks like a Stage 0 unit-boundary issue, not purely a Stage 2
+>      domain call — needs a manual look, not assumed fixed by Rule 1 alone. See Open Items.
+>    - **Governance & Compliance → Oversight, units 4/11/13/26/30/36 + the named 888_2017-09-26
+>      disagreement:** all confirmed as Oversight-pattern content (Chair updates, CEO-report
+>      "kudos," a second real in-camera/closed-session mention beyond the originally-cited case).
+>      **Policy confirmed, same day:** three of these (11 → 804_2012-10-03, 26 → 662_2025-09-02, 13
+>      → 596_2017-10-05) were *already* classified Executive Leadership under v1 — not `NONE`, not
+>      wrong in the old sense — but are exactly the pure CEO/Chair report-receipt content v2's
+>      narrower Executive Leadership was designed to move out. **Confirmed as policy: pure
+>      report-receipt reclassifies from Executive Leadership to Oversight even where the old answer
+>      wasn't `NONE`.** This is a real, material behavior change from v1, not just a fix to missed
+>      cases — flagging it here so it isn't mistaken for "no change needed" later.
+>    - **In-Camera fix confirmed with two independent real examples**, not just the one named case:
+>      "Motion... adjourns to the Executive In-Camera Session" (RESTRICTED IN-CAMERA heading) and
+>      "the Board moved into closed session" (Closed Session heading) — both were `NONE`, both
+>      should now be Oversight → In-Camera/Closed Meeting (Flag-Only).
+>    - **Unit 14 ambiguity resolved — methodological finding, not a taxonomy problem.** `unit_id`
+>      resets per meeting (Stage 0 numbers each meeting's own units starting at 1), so "unit 14"
+>      appears 5 times in the 100-row sample with unrelated content each time. Checked all five:
+>      the Liaison Committee case (928_2017-09-26) confirms the Community Relations & Partnerships
+>      routing from Aug 27; the named CEO's-Report case (888_2017-09-26) confirms Oversight; a
+>      patient-compliment case (626_2026-01-27) was already correctly Quality & Patient Safety, no
+>      change; two others (next-meeting logistics, a title-only Research Committee reference) are
+>      correctly `NONE` — genuinely no content to classify, not a Rule 1 miss. **Any future
+>      citation of "unit N" needs a `meeting_id` attached, or it's ambiguous** — worth adopting as a
+>      standing convention for any future manual review.
+>    - **Cross-domain rule, 826_2026-03-12 #8:** confirmed exact match to the taxonomy doc's own
+>      citation (accreditation presentation; `domain_hint` said Quality & Patient Safety + Risk
+>      Management, LLM said Governance & Compliance). Confirmed the *principle* is right — this
+>      case should get 2 domains once Workstream B exists, not evidence that the current
+>      single-domain output is broken.
+>    - **Gate assessment: closed.** Both halves of Workstream A's gate (re-parse + sign-off against
+>      real sample rows) are done. Workstream B (multi-domain output) and Workstream C
+>      (Coding-Rules-into-prompt) are cleared to start, subject to the Aug 27 sequencing note
+>      (Workstream A's later validation steps — re-running the 100-unit sample, then the
+>      full-corpus run — should still wait for the Lakeridge-triggered master rebuild).
+> 5. Physical TestCode migration into the repo — still not confirmed, unrelated to the gate closing.
+> 6. Full writeup: `DomainMatchScriptsReview_2026-08-28.md` (scope note there is now superseded by
+>    the sign-off above — Workstream B/C are no longer "correctly gated," they're cleared to start).
 >
 > **Update, August 27, 2026.**
 > 1. **TestCode pilot reached a GO decision (Aug 26)** on an LLM-based domain-match approach (a
@@ -736,17 +805,32 @@ All Skip-facing judgment calls in the draft (Oversight catch-all, Community Rela
 Liaison Committee routing) reviewed and confirmed by Skip, August 27. **No open judgment calls
 remain in the document.**
 
-**Not yet done — top priority for next session on this thread:**
-- **Re-parse into `board_taxonomy_reference.rds`.** The prior parser was tied to the superseded
-  two-pass pipeline and doesn't exist in a form that handles v2's structure — specifically the new
-  `Sub-Tier` column (Governance & Compliance only) and the Coding Rules / Procedural Markers
-  sections that sit outside the per-domain tables. This is the concrete blocking step before
-  Workstream B or C can proceed, and before Workstream A's own gate can be considered met (the gate
-  is: revised taxonomy re-parsed **and** Skip's sign-off against real flagged sample rows from the
-  100-unit review — sign-off on the document's judgment calls is done; sign-off against real sample
-  rows and the re-parse itself are not).
-- **Save v2 into the project and re-upload to project knowledge**, replacing v1 — currently only
-  exists as the delivered draft file, not yet a tracked project document.
+**Status as of Aug 28 — Workstream A gate CLOSED:**
+- ~~**Re-parse into `board_taxonomy_reference.rds`.**~~ **Done Aug 28** — new parser
+  (`taxonomy_parse_v2.R`; the old one was untraceable, not recovered). 45 items across 9 domains,
+  Sub-Tier column, Coding Rules, and Procedural Markers all parse cleanly. Two additional
+  conflicts surfaced during the accompanying script review and were resolved with Skip's
+  direction (In-Camera exclusion, domain-name canonicalization across all 9 domains) — see
+  `DomainMatchScriptsReview_2026-08-28.md` for full detail.
+- **Save v2 into the project and re-upload to project knowledge**, replacing v1 — still not done,
+  currently only exists as the delivered draft file, not yet a tracked project document.
+- ~~**Workstream A's actual gate.**~~ **Closed Aug 28.** Skip's sign-off against real flagged
+  sample rows from the 100-unit review is done — checked against the actual
+  `step2_domain_match_test_qwen3_32b.csv`, not just the taxonomy document's abstract reasoning.
+  Full findings in the "Update, August 28, 2026" block above and in
+  `DomainMatchScriptsReview_2026-08-28.md`. One follow-up surfaced, not blocking the gate: unit 17
+  / meeting 952_2021-09-16 has a Stage 0 heading/body mismatch worth a manual look (see Open Items).
+  **Workstream B (multi-domain output) and Workstream C (Coding Rules into the prompt) are now
+  cleared to start**, subject to the existing sequencing note (wait for the Lakeridge-triggered
+  master rebuild before re-running the 100-unit sample or the full-corpus run).
+- **`Community_Relations_Partnerships`'s `DOMAIN_KEYWORDS` entries are a first guess** (`VOLUNTEER`,
+  `LIAISON COMMITTEE`, `PARTNERSHIP`, `ONTARIO HEALTH`, `LHIN`), added Aug 28 alongside the domain
+  re-parse — not validated against the corpus, flagged for review same as any keyword-list
+  expansion.
+- **New standing convention, Aug 28:** any future citation of "unit N" from a Stage 2 sample must
+  include the `meeting_id` — `unit_id` resets per meeting (Stage 0 numbers each meeting's own units
+  starting at 1) and is not globally unique. A bare unit number is ambiguous on its own, confirmed
+  by checking this file's own citations against the real 100-unit CSV.
 
 ---
 
@@ -858,10 +942,12 @@ remain in the document.**
 11. **Repository gap-hunt still in progress** (`FILE_INVENTORY_CHECK.md`) — one recovery confirmed
     (`minutes_analytical_master.R`); the Kingston/Geraldton/partnership-dedup script chain remains
     unaccounted-for in project knowledge and `RESOURCES.md`.
-12. **Re-parse `BoardDecisionTaxonomy.md` v2 into `board_taxonomy_reference.rds`** — top priority,
-    next session. The old parser is tied to the superseded two-pass pipeline; needs rebuilding to
-    handle the new `Sub-Tier` column and the document's restructured non-tabular sections (Coding
-    Rules, Procedural Markers). See the Domain-Match Funnel section above.
+12. ~~Re-parse `BoardDecisionTaxonomy.md` v2 into `board_taxonomy_reference.rds`~~ **Done Aug 28** —
+    new parser (`taxonomy_parse_v2.R`), old one untraceable/not recovered. See the Domain-Match
+    Funnel section above for the two additional conflicts (In-Camera, domain-name
+    canonicalization) found and resolved during the accompanying script review.
+    ~~**Still open: sign-off against real sample rows.**~~ **Done Aug 28** — see the "Update,
+    August 28" block near the top of this file. **Workstream A's gate is closed.**
 13. **Confirm physical TestCode migration into `E:/HospitalIntelligenceR/roles/minutes/`** per the
     Migration Document — copy the ready-to-port scripts, archive superseded two-pass files under
     `archive/two_pass_superseded/`, commit. Not yet confirmed done.
@@ -872,7 +958,30 @@ remain in the document.**
     addition, new analytics-menu item, or standalone. Not blocking, worth resolving before scope
     grows further.
 16. **Re-upload revised `BoardDecisionTaxonomy.md` (v2) to project knowledge**, replacing v1, once
-    the re-parse (item 12) is confirmed working. Currently only the draft file exists.
+    the re-parse (item 12) is confirmed working. Re-parse is done (Aug 28) and tested against the
+    project-knowledge draft copy; still needs a confirming run against the **authoritative saved
+    repo file** once Skip saves it under its permanent name. Currently only the draft file exists.
+17. **Adopt the three files delivered Aug 28** (`taxonomy_parse_v2.R`,
+    `step0_extract_structure_REVISED.R`, `step2_domain_match_poc_REVISED.R`) into
+    `E:/HospitalIntelligenceR/roles/minutes/`, replacing the pre-review copies — not yet confirmed
+    done (no client-side file access from this environment; provided as downloads).
+18. **Review/validate `Community_Relations_Partnerships`'s proposed `DOMAIN_KEYWORDS` entries**
+    against real corpus examples — added as a first guess Aug 28, not yet checked against actual
+    minutes text.
+19. **Unit 17 / meeting 952_2021-09-16, surfaced during the Aug 28 sign-off review:** the unit's
+    heading says "Resources Committee Draft Meeting Minutes" but the body text references
+    "Governance Committee Draft Meeting Minutes" — a heading/body mismatch that looks like a Stage
+    0 unit-boundary issue (possibly two adjacent agenda items merged into one unit), not a Stage 2
+    domain-assignment problem. Worth pulling the raw source document for this meeting before
+    assuming Coding Rule 1 resolves it correctly.
+20. **Executive Leadership → Oversight reclassification is now confirmed policy** (Skip, Aug 28):
+    pure CEO/Chair report-receipt content reclassifies out of Executive Leadership into Governance
+    & Compliance → Oversight even where the old (v1) classification wasn't `NONE` — e.g. a
+    President & CEO Report unit that was already correctly-ish tagged Executive Leadership under
+    v1 should now land in Oversight instead. This is a real behavior change from v1, confirmed
+    against three real examples (804_2012-10-03, 662_2025-09-02, 596_2017-10-05) during the sign-off
+    review — worth keeping in mind for Workstream B/C so this isn't mistaken for "no change needed"
+    on units that already had a non-NONE answer.
 
 ## Engineering Principles — Minutes-Specific
 
