@@ -1,0 +1,182 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+---
+
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Ctrl+Shift+Enter*. 
+```{r}
+
+rm(list=ls())
+library(tidyverse)
+library(lubridate)
+library(gganimate)
+library(gifski)
+setwd("E:/HospitalIntelligenceR/roles/minutes/scripts")
+getwd()
+source("E:/HospitalIntelligenceR/roles/minutes/scripts/classify_heading.R")
+
+df<-read.csv("E:/HospitalIntelligenceR/roles/minutes/outputs/step2_domain_match_test_qwen3_32b.csv")
+```
+
+
+
+## Overview of LLM output
+### Model = "qwen3:32b"
+The data set includes 63 hospitals and 1,418 Board Minutes.  These include both Annual meeting minutes and special minutes
+The data was parsed using standard techniques, based on pargarphs, as the unit of analysis. 
+
+```{r}
+lookup <- load_rollup_lookup("E:/HospitalIntelligenceR/roles/minutes/source/heading_rollup_lookup.csv")
+Headingsdf <- df %>%
+mutate(heading_category = classify_headings(section_title, lookup)) %>%
+group_by(heading_category) %>%
+  mutate(HeadingCount=n()) %>% select(heading_category,HeadingCount) %>% unique() %>%
+  filter(heading_category!="NA")
+
+ggplot(Headingsdf,aes(y=reorder(heading_category,HeadingCount),x=HeadingCount))+ geom_col()
+
+
+
+```
+
+### Domains
+Using an AI we created a system of classifying board minutes into several different categories(domains),based on the content in the minutes. This allows for a deeper understanding of what the board if working on. 
+Domains and the specific items included in the domain, and the potential action steps are included in the file
+at the end of this document
+
+
+```{r}
+Domains<-df %>%
+  select(llm_domain,llm_confidence,llm_confidence) %>%
+   mutate(SampleSize=nrow(df)) %>%
+  group_by(llm_domain) %>%
+  mutate(NumDomain=n())%>%
+  mutate(TotalConfidence=mean(llm_confidence)) %>%
+  mutate(SDConfidence=sd(llm_confidence)) %>%
+  mutate(llm_domain=ifelse(llm_domain=="NONE","Other",llm_domain)) %>% unique()
+
+ggplot(Domains,aes(x=NumDomain,y=reorder(llm_domain,NumDomain))) +geom_col()+
+  xlab("Totals"  )+
+  ylab("Domain")+ggtitle("Overall Domain Frequency",subtitle = "Source hospital Websites")
+
+DomainDates<-Domains<-df %>%
+  mutate(meeting_date = as.Date(str_extract(meeting_id, "\\d{4}-\\d{2}-\\d{2}"))) %>%
+  mutate(YearOfMeeting=year(meeting_date)) %>%
+  group_by(YearOfMeeting) %>%
+  mutate(numPerYear=n()) %>% select(YearOfMeeting,numPerYear) %>% unique()
+    
+  ggplot(DomainDates,aes(x=YearOfMeeting,y=numPerYear))+geom_col()
+
+```
+
+
+## Domain changes over time
+
+```{r}
+DomainPercent<-df %>%
+   mutate(meeting_date = as.Date(str_extract(meeting_id, "\\d{4}-\\d{2}-\\d{2}"))) %>%
+  mutate(YearOfMeeting=year(meeting_date)) %>%
+  ungroup() %>%
+  group_by(YearOfMeeting) %>% 
+  mutate(meetingsPerYear=n()) %>%
+  ungroup()%>%
+  mutate(llm_domain=ifelse(llm_domain=="NONE","Other",llm_domain)) %>%
+  group_by(YearOfMeeting,llm_domain) %>%
+  mutate(NUMSUM=n()) %>%
+  select(NUMSUM,YearOfMeeting,meetingsPerYear,llm_domain) %>%
+  mutate(DomainPercentOfYear=NUMSUM/meetingsPerYear) %>%
+  filter(YearOfMeeting>="2015")
+  
+library(ggplot2)
+library(gganimate)
+
+p <- ggplot(DomainPercent, aes(x = YearOfMeeting, y = DomainPercentOfYear, color = llm_domain, group = llm_domain)) +
+  geom_line(linewidth = 1, alpha = 0.85) +
+  geom_point(size = 2.5) +
+  theme_minimal() +
+  labs(
+    title = "Domain Percentage Over Time: Year {as.integer(frame_along)}",
+    x = "Year",
+    y = "Domain Percentage of Year",
+    color = "Domain"
+  ) +
+  # Fixed: changed 'Year' to 'YearOfMeeting'
+  transition_reveal(along = YearOfMeeting)
+
+# Render the animation
+animate(p, nframes = 200, fps = 15, width = 800, height = 500, res = 120)
+library(dplyr)
+###
+#bar chart representation
+###
+library(ggplot2)
+library(gganimate)
+library(dplyr)
+library(scales)
+
+# 1. Clean data: Ensure Domain is a stable factor and remove any prior grouping
+df_clean <- DomainPercent %>%
+  ungroup() %>%
+  mutate(
+    YearOfMeeting = as.integer(YearOfMeeting),
+    # Alphabetical order from top to bottom
+    llm_domain = factor(llm_domain, levels = rev(sort(unique(llm_domain))))
+  )
+
+# 2. Build the standard bar chart
+p_simple <- ggplot(df_clean, aes(x = DomainPercentOfYear, y = llm_domain)) +
+  geom_col(fill = "steelblue", width = 0.7) +
+  geom_text(
+    aes(label = percent(DomainPercentOfYear, accuracy = 0.1)),
+    hjust = -0.15,
+    size = 4,
+    color = "black"
+  ) +
+  # Fixed X limit so the horizontal scale never jumps between years
+  scale_x_continuous(
+    labels = percent_format(accuracy = 1),
+    limits = c(0, max(df_clean$DomainPercentOfYear, na.rm = TRUE) * 1.18),
+    expand = expansion(mult = c(0, 0))
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(face = "bold", color = "black", size = 11),
+    plot.title = element_text(face = "bold", size = 16),
+    plot.margin = margin(10, 30, 10, 10)
+  ) +
+  labs(
+    title = "Meeting Domain Distribution: {current_frame}",
+    x = "Share of Annual Meetings",
+    y = NULL
+  ) +
+  # Displays each year exactly as its own frame (no tweening or distortion)
+  transition_manual(YearOfMeeting)
+
+# 3. Render: 1 frame per year, displayed for 1 second each (fps = 1)
+num_years <- n_distinct(df_clean$YearOfMeeting)
+
+animate(
+  p_simple,
+  nframes = num_years,
+  fps = 1,              # 1 second per year
+  width = 800,
+  height = 500,
+  res = 120
+)
+```
+
+
+
+
+```{r,child="E:/HospitalIntelligenceR/docs/Programming Reference docs/Board_Taxonomy_Domain_Summary.md"}
+
+```
+
+
+

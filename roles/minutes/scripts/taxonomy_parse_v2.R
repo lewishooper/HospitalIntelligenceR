@@ -1,7 +1,39 @@
 ## taxonomy_parse_v2.R
 ##
-## Re-parses Ontario_Hospital_Board_Decision_Taxonomy v2 (Markdown) into
+## Re-parses Ontario_Hospital_Board_Decision_Taxonomy v3 (Markdown) into
 ## the reference objects the Domain-Match Funnel reads.
+##
+## UPDATED: 2026-08-31, for the v3 restructure. v3 retires the combined
+## "Governance & Compliance" domain entirely and promotes its two
+## Sub-Tiers to standalone `## ` domains (Compliance, Oversight); it
+## also moves "Board self-evaluation" from Compliance to Oversight, and
+## moves "In-Camera / Closed Meeting session" out of Oversight
+## (Flag-Only) into Procedural Markers (unit-level `is_procedural` flag,
+## no specific-item row at all). Net effect on this parser: the
+## `sub_tier` column and all of the "### Sub-Tier: X" sub-heading
+## splitting logic that existed to support Governance & Compliance in
+## v2 are gone -- every domain in v3 is a single flat table, same shape
+## as the 8 non-Governance domains already had in v2. This is a
+## structural simplification, not just a relabeling: the h3-splitting
+## branch below is removed rather than left dead, since a
+## "sub_tier column now always NA" schema would silently look plausible
+## downstream and hide the fact that the whole concept is gone.
+##
+## NOTE (surfaced, not decided here): DOMAIN_KEYWORDS in
+## step0_extract_structure_REVISED.R still keys on "Governance_Compliance"
+## and lists In-Camera-flavoured keywords under it. That dictionary is a
+## separate hand-maintained file (per step2_domain_match_poc_REVISED.R's
+## own "domain-identifier sanity check" comment, it's expected to be kept
+## in sync with whatever taxonomy_parse_v2.R produces) and is NOT
+## rewritten by this script. Skip decision needed: DOMAIN_KEYWORDS needs
+## "Governance_Compliance" split into "Compliance" and "Oversight" keys
+## (with keywords reassigned per the v3 doc's item movement), and its
+## In-Camera keyword handling needs to move to the procedural-exclusion
+## path rather than the domain-hint path. Running the Domain-Match
+## Funnel against the newly-written board_taxonomy_reference.rds before
+## that file is updated will trip the sanity check referenced above (or
+## worse, silently mismatch) -- do that update before re-running
+## step0/step2 against v3 output.
 ##
 ## Written: 2026-08-28. Replaces the prior parser, which was tied to the
 ## superseded two-pass pipeline and could not handle v2's new `Sub-Tier`
@@ -15,58 +47,106 @@
 ## a clean rebuild against v2's actual structure. If the old parser
 ## turns up later, worth a diff against this one out of curiosity, but
 ## not a blocker -- v1's schema (flat, no Sub-Tier) is fully subsumed by
-## this one (sub_tier is simply NA for the 8 domains that don't have it).
+## this one, and v3 in turn drops Sub-Tier again, returning to a fully
+## flat schema for every domain.
 ##
-## INPUT: the v2 taxonomy Markdown file. Update TAXONOMY_MD below once
-## Skip has saved the reviewed draft into the repo under its permanent
-## name (per PROJECT_STATE.md's Session-End Checklist, this replaces
-## v1's BoardDecisionTaxonomy.md -- filename TBD at time of writing).
+## INPUT: the v3 taxonomy Markdown file, read from the minutes role's
+## scripts folder (E:/HospitalIntelligenceR/roles/minutes/scripts) --
+## same location as this parser itself and every other minutes-role
+## script, per Skip's Aug 31 confirmation of the role's actual folder
+## structure. That filename carries a "_DRAFT" suffix and the doc's own
+## Open Flag #7 (document title) is still unresolved -- if Skip renames
+## the file when finalizing the title decision, update TAXONOMY_MD to
+## match. Left as an explicit config constant rather than a glob/pattern
+## match, same reasoning as before: a missing/renamed file should
+## hard-stop with a clear message, not silently pick up something
+## unexpected.
 ##
-## OUTPUT (written to data/):
-##   board_taxonomy_reference.rds   -- one row per specific item (45 rows
-##     expected in v2): domain (ASCII snake_case slug -- the canonical,
+## PATH CONVENTION (2026-08-31): this script previously used
+## here::here() for path resolution, whose actual root-detection
+## behaviour was an open item ("here::here() path resolution
+## dependencies need confirmation before testing" -- MINUTES_STATE.md).
+## Per Skip's direction this session, that's resolved by dropping
+## here::here() entirely in favour of the explicit absolute paths below,
+## matching the convention every other minutes-role script already uses
+## (see e.g. minutes_classify.R's "Run from: E:/HospitalIntelligenceR"
+## header and its plain-string EXTRACT_DIR/INDEX_FILE/AUDIT_FILE
+## constants) -- no ambiguity about what working directory RStudio
+## happened to have open when this is sourced or run standalone. The
+## `here` package is no longer a dependency of this script.
+##
+## FOLDER STRUCTURE (2026-08-31, per Skip): the minutes role does NOT use
+## a top-level E:/HospitalIntelligenceR/data folder -- every prior
+## reference to one in this script (OUT_DIR, the .rds/.csv/.txt writes
+## below) is now the minutes role's own outputs folder,
+## E:/HospitalIntelligenceR/roles/minutes/outputs. Scripts (including
+## this parser and the taxonomy markdown it reads) live in
+## E:/HospitalIntelligenceR/roles/minutes/scripts -- flagged, not
+## confirmed, that the taxonomy doc itself belongs alongside the scripts
+## rather than in outputs/ or elsewhere; update TAXONOMY_MD below if not.
+##
+## OUTPUT (written to E:/HospitalIntelligenceR/roles/minutes/outputs/):
+##   board_taxonomy_reference.rds   -- one row per specific item (43 rows
+##     expected in v3): domain (ASCII snake_case slug -- the canonical,
 ##     code-facing identifier; see the slug-convention note below),
 ##     domain_display (original human-readable heading, for prose/charts
-##     only), sub_tier, specific_item, action_type,
-##     authority_tier, source_basis, identified_by, notes.
-##     This is a flat data.frame, same shape contract as v1
-##     (unique(taxonomy$domain), taxonomy$specific_item[...] both still
-##     work unchanged) -- only two things are new: the sub_tier column
-##     (NA except Governance & Compliance's 10 rows), and 9 domains
-##     instead of 8.
+##     only), specific_item, action_type, authority_tier, source_basis,
+##     identified_by, notes. This is a flat data.frame. CHANGE FROM v2:
+##     the `sub_tier` column is dropped entirely (it only ever existed
+##     for Governance & Compliance, which no longer exists as a domain)
+##     -- any downstream code still referencing taxonomy$sub_tier will
+##     error, which is the intended behaviour (per house style: a hard
+##     failure surfaces the v2->v3 dependency, rather than silently
+##     returning NULL/NA and masking it).
 ##   board_taxonomy_procedural.rds  -- the Procedural Markers reference
 ##     table (category, examples) -- NOT used for actual exclusion logic
-##     (that stays PROCEDURAL_EXCLUDED_KEYWORDS in step0_extract_structure.R,
-##     per the taxonomy doc's own note); this is the human-readable
-##     canonical list only.
+##     (that stays PROCEDURAL_EXCLUDED_KEYWORDS in
+##     step0_extract_structure_REVISED.R, per the taxonomy doc's own
+##     note); this is the human-readable canonical list only. v3 adds a
+##     5th row here (In-Camera / Closed Meeting session) -- no parser
+##     change needed, this table's shape (category | examples) is
+##     unchanged, only its row count grows.
 ##   board_taxonomy_coding_rules.txt -- the 4 Coding Rules, verbatim,
 ##     one per line, for pasting directly into the Stage 2 system prompt
 ##     per the doc's own instruction ("quote verbatim into the Stage 2
-##     prompt").
+##     prompt"). Still 4 rules in v3 (rule text content changed --
+##     Coding Rule 2's accreditation example and Coding Rule 4's note --
+##     but rule count is unchanged).
 ##
 ## Also runs integrity checks (hard-stop, no silent fallback, per house
-## style) before writing anything: expected domain count, no missing
-## required fields, canonical domain-name spelling, sub_tier confined to
-## Governance & Compliance with only the two expected values.
+## style) before writing anything: expected domain count (10), expected
+## item count (43), no missing required fields, canonical domain-name
+## spelling. The v2-era sub_tier checks are removed, not left in a
+## permanently-vacuous "always true" state -- a check that can never
+## fail is worse than no check, since it looks like coverage that isn't
+## there.
 ##
 ## ---------------------------------------------------------------------
 
 rm(list = ls())
 
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
-library(here)
-
 ## ---- Config ----
-TAXONOMY_MD <- here::here("BoardDecisionTaxonomy_v2.md")  # <-- confirm/replace
-                                                            #     with the real
-                                                            #     saved filename
-OUT_DIR <- here::here("data")
+## No `here` dependency -- see the PATH CONVENTION note above. Explicit
+## absolute paths matching the minutes role's actual folder structure.
+MINUTES_SCRIPTS <- "E:/HospitalIntelligenceR/roles/minutes/scripts"
+MINUTES_OUTPUTS <- "E:/HospitalIntelligenceR/roles/minutes/outputs"
+
+TAXONOMY_MD <- file.path(MINUTES_SCRIPTS, "Ontario_Hospital_Board_Decision_Taxonomy_v3_DRAFT.md")
+                                                            # <-- confirm/replace
+                                                            #     if Skip has renamed
+                                                            #     the file (e.g. once
+                                                            #     Open Flag #7, the
+                                                            #     document-title
+                                                            #     question, is settled)
+                                                            #     or moved it out of
+                                                            #     scripts/.
+OUT_DIR <- MINUTES_OUTPUTS
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 if (!file.exists(TAXONOMY_MD)) {
   stop("\n\nCannot find taxonomy file:\n  ", TAXONOMY_MD,
        "\n\nUpdate TAXONOMY_MD at the top of this script to point at the ",
-       "saved v2 markdown file.\n", call. = FALSE)
+       "saved v3 markdown file.\n", call. = FALSE)
 }
 
 ## ---- Read + normalize lines ----
@@ -108,15 +188,12 @@ stopifnot(
     length(h2_idx) > 0
 )
 
-NON_DOMAIN_HEADINGS <- c(
-  "Coding Rules (new in v2 — quote verbatim into the Stage 2 prompt)",
-  "Procedural Markers (excluded from domain matching, tracked by flag — Workstream A item 2)",
-  "Open Flags for Review",
-  "Revision Log"
-)
 ## Match by prefix, not exact string -- em-dash rendering and minor
 ## trailing-text drift between doc revisions shouldn't silently break
-## section detection.
+## section detection. (v3's actual heading text for these two dropped
+## their v2-era parenthetical suffixes -- "Coding Rules" no longer says
+## "new in v2", "Procedural Markers" no longer says "Workstream A item
+## 2" -- prefix matching absorbs that without needing an edit here.)
 is_non_domain <- vapply(h2_titles, function(t) {
   any(startsWith(t, c("Coding Rules", "Procedural Markers", "Open Flags for Review", "Revision Log")))
 }, logical(1))
@@ -132,28 +209,23 @@ section_end <- function(start_idx) {
   if (length(later_h2) > 0) min(later_h2) - 1 else n
 }
 
-## ---- Domain slug convention (locked down 2026-08-28) ----
+## ---- Domain slug convention (locked down 2026-08-28, unchanged in v3) ----
 ## The `domain` column is the canonical, code-facing identifier used
 ## everywhere for matching/joining/enum purposes (DOMAIN_KEYWORDS keys in
 ## step0_extract_structure.R, the LLM's constrained-output enum in
 ## step2_domain_match_poc.R, any future join). It is an ASCII snake_case
-## slug -- e.g. "Corporate_Constitutional", "Medical_Staff_Clinical_Governance"
-## -- derived ONCE, here, from each domain's markdown heading. This is the
-## actual fix for the "Corporate/Constitutional" vs "Corporate / Constitutional"
-## drift bug the old pipeline had: that bug wasn't really about which
-## punctuation was better, it was about two files hand-typing the same
-## name independently and drifting. A slug generated in exactly one place
-## and read everywhere else can't drift the same way. Slashes, spaces,
-## and ampersands (all three appear in the original headings) are equally
-## collapsed to underscore -- no literal "_and_" substitution for "&".
-## `domain_display` carries the original human-readable heading (with its
-## natural slashes/spaces/ampersands) for prose, chart legends, and
+## slug -- e.g. "Corporate_Constitutional", "Compliance", "Oversight" --
+## derived ONCE, here, from each domain's markdown heading. Per the v3
+## doc's Coding Rule 4 note, Compliance and Oversight (the two new v3
+## domain names) carry no slash/spacing ambiguity of their own -- this
+## same slug function applies to them with no special-casing needed.
+## `domain_display` carries the original human-readable heading (with
+## its natural slashes/spaces/ampersands) for prose, chart legends, and
 ## publication output -- never for matching.
 slugify_domain <- function(x) {
   x <- gsub("[^A-Za-z0-9]+", "_", x)
   gsub("^_+|_+$", "", x)
 }
-
 
 ## Returns a data.frame keyed by the table's own header row (trimmed),
 ## so column order in the source doc doesn't matter -- only column
@@ -197,7 +269,13 @@ parse_pipe_table <- function(block_lines) {
   df
 }
 
-## Canonical column-name map: source header (any case) -> our field name
+## Canonical column-name map: source header (any case) -> our field name.
+## No "sub-tier" entry -- v3 dropped that column from every table (it
+## only ever existed on Governance & Compliance's sub-tables in v2, and
+## that domain is gone). If a stray "Sub-Tier" column somehow survives
+## in a copy-pasted table, standardize_cols() below silently drops it
+## (COLMAP lookup misses -> excluded), which is the same behaviour v1
+## already relied on for any unrecognized column -- not a new risk.
 COLMAP <- c(
   "specific item"  = "specific_item",
   "action type"    = "action_type",
@@ -216,60 +294,36 @@ standardize_cols <- function(df) {
   df
 }
 
-## ---- Walk each domain section, splitting on Sub-Tier subheadings where present ----
+## ---- Walk each domain section: one flat table per domain ----
+## CHANGE FROM v2: the v2 script branched here on whether a domain had
+## "### Sub-Tier: X" sub-headings (true only for Governance & Compliance)
+## and parsed each sub-tier block separately. v3 has no sub-tiered
+## domains left -- Compliance and Oversight are each a single `## `
+## section with one table, exactly like every other domain -- so that
+## branch and the h3-splitting logic it required are removed rather than
+## kept as permanently-dead code behind a condition that can never fire.
 all_items <- list()
 
 for (i in seq_along(domain_section_idx)) {
   start <- domain_section_idx[i]
   end <- section_end(start)
   domain_name <- domain_titles[i]
-  ## Strip a trailing "(new domain, v2 — ...)" or "*(new domain, v2 — ...)*"
-  ## style annotation from the heading text itself -- the canonical domain
+  ## Strip a trailing "(New in v3 — ...)" or "*(New in v3 — ...)*" style
+  ## annotation from the heading text itself -- the canonical domain
   ## name is the part before any such parenthetical/em-dash annotation,
-  ## whether or not it's additionally wrapped in italics markers.
+  ## whether or not it's additionally wrapped in italics markers. (v3's
+  ## Compliance/Oversight headings themselves carry no such suffix -- the
+  ## "(New in v3 -- ...)" text sits in an italicized line *below* the
+  ## heading, not on the heading line -- but this strip is left in place
+  ## defensively in case a future revision puts one there.)
   domain_name <- trimws(sub("\\s*\\*?\\(.*$", "", domain_name))
 
   body <- lines[start:end]
-  h3_local <- which(grepl("^###\\s", body))
-
-  if (length(h3_local) == 0) {
-    ## No sub-tiers in this domain -- one table (or zero, e.g. if a
-    ## domain heading exists with no table yet) for the whole section.
-    tbl <- parse_pipe_table(body)
-    if (!is.null(tbl)) {
-      tbl <- standardize_cols(tbl)
-      tbl$domain <- domain_name
-      tbl$sub_tier <- NA_character_
-      all_items[[length(all_items) + 1]] <- tbl
-    }
-  } else {
-    ## Sub-tiered domain (Governance & Compliance in v2): one block per
-    ## "### Sub-Tier: X" heading, each parsed independently.
-    starts <- h3_local
-    ends <- c(h3_local[-1] - 1, length(body))
-    for (j in seq_along(starts)) {
-      sub_title <- trimws(sub("^###\\s*", "", body[starts[j]]))
-      ## Expect "Sub-Tier: Compliance" / "Sub-Tier: Oversight" style;
-      ## take the token after the colon as the sub_tier value, falling
-      ## back to the raw heading text (annotation stripped) if the
-      ## "Sub-Tier:" prefix isn't there for some reason -- surfaced via
-      ## the integrity check below either way, not silently accepted.
-      sub_val <- if (grepl("^Sub-Tier\\s*:", sub_title, ignore.case = TRUE)) {
-        trimws(sub("^Sub-Tier\\s*:\\s*", "", sub_title, ignore.case = TRUE))
-      } else {
-        sub_title
-      }
-      sub_val <- trimws(sub("\\s*\\*?\\(.*$", "", sub_val))
-
-      sub_body <- body[starts[j]:ends[j]]
-      tbl <- parse_pipe_table(sub_body)
-      if (!is.null(tbl)) {
-        tbl <- standardize_cols(tbl)
-        tbl$domain <- domain_name
-        tbl$sub_tier <- sub_val
-        all_items[[length(all_items) + 1]] <- tbl
-      }
-    }
+  tbl <- parse_pipe_table(body)
+  if (!is.null(tbl)) {
+    tbl <- standardize_cols(tbl)
+    tbl$domain <- domain_name
+    all_items[[length(all_items) + 1]] <- tbl
   }
 }
 
@@ -284,11 +338,15 @@ taxonomy$domain <- slugify_domain(taxonomy$domain)
 ## Column order for readability; content unaffected. `domain` (slug) first
 ## since it's the canonical/matching column; `domain_display` immediately
 ## after it so the human-readable pairing is obvious on inspection.
-taxonomy <- taxonomy[, c("domain", "domain_display", "sub_tier", "specific_item", "action_type",
+## CHANGE FROM v2: no `sub_tier` column in this list -- dropped entirely.
+taxonomy <- taxonomy[, c("domain", "domain_display", "specific_item", "action_type",
                          "authority_tier", "source_basis", "identified_by", "notes")]
 rownames(taxonomy) <- NULL
 
 ## ---- Procedural Markers table (separate object, not folded into taxonomy) ----
+## v3 adds a 5th row (In-Camera / Closed Meeting session) to this table --
+## no parsing change needed, the table shape (category | examples) is
+## unchanged.
 proc_idx <- h2_idx[startsWith(h2_titles, "Procedural Markers")]
 procedural <- NULL
 if (length(proc_idx) == 1) {
@@ -313,14 +371,14 @@ if (length(rules_idx) == 1) {
 
 ## =======================================================================
 ## Integrity checks -- hard-stop on anything unexpected, per house style
-## (no silent fallback). These encode what we *know* v2 should look like;
+## (no silent fallback). These encode what we *know* v3 should look like;
 ## if the doc changes again, this is the guard that should trip, not a
 ## silent bad parse.
 ## =======================================================================
 
 stopifnot(
-  "Expected 9 domains in v2 (8 original + Community Relations & Partnerships) -- got a different count. Check for a renamed/missing/duplicated '## ' heading." =
-    length(unique(taxonomy$domain)) == 9,
+  "Expected 10 domains in v3 (the v2 9, minus Governance & Compliance, plus its two successor domains Compliance and Oversight) -- got a different count. Check for a renamed/missing/duplicated '## ' heading." =
+    length(unique(taxonomy$domain)) == 10,
 
   "specific_item has missing values -- a table row failed to parse cleanly." =
     !anyNA(taxonomy$specific_item) && all(nzchar(taxonomy$specific_item)),
@@ -331,33 +389,22 @@ stopifnot(
   "authority_tier has missing values." =
     !anyNA(taxonomy$authority_tier) && all(nzchar(taxonomy$authority_tier)),
 
-  "Canonical domain naming (locked down 2026-08-28): every `domain` value must be an ASCII snake_case slug (letters/digits/underscore only, no leading/trailing/double underscore) -- no slashes, spaces, or ampersands. This generalizes the old Coding Rule 4 check (which only guarded the one Corporate/Constitutional spelling) to all 9 domains, since the actual fix is the slug convention itself, not a one-off spelling correction." =
+  "Canonical domain naming (locked down 2026-08-28): every `domain` value must be an ASCII snake_case slug (letters/digits/underscore only, no leading/trailing/double underscore) -- no slashes, spaces, or ampersands. This generalizes the old Coding Rule 4 check (which only guarded the one Corporate/Constitutional spelling) to all 10 domains, since the actual fix is the slug convention itself, not a one-off spelling correction." =
     all(grepl("^[A-Za-z0-9]+(_[A-Za-z0-9]+)*$", taxonomy$domain)),
 
   "domain_display has missing values -- every row should carry its original human-readable heading alongside the slug." =
     !anyNA(taxonomy$domain_display) && all(nzchar(taxonomy$domain_display)),
 
-  "sub_tier is populated outside Governance & Compliance -- sub_tier should be NA for all other domains in v2." =
-    all(is.na(taxonomy$sub_tier[taxonomy$domain != "Governance_Compliance"])),
-
-  "Governance & Compliance rows are missing a sub_tier value -- every row in this domain should carry Compliance or Oversight." =
-    !anyNA(taxonomy$sub_tier[taxonomy$domain == "Governance_Compliance"]),
-
-  "Unexpected sub_tier value(s) found -- only 'Compliance' and 'Oversight' are defined in v2." =
-    all(na.omit(unique(taxonomy$sub_tier)) %in% c("Compliance", "Oversight")),
-
   "Coding Rules: expected 4 numbered rules (per Workstream A), found a different count." =
     length(coding_rules) == 4,
 
-  "Expected 45 total specific items in v2 (confirmed by hand-count against the reviewed draft: 2 Executive Leadership + 4 Medical Staff + 9 Financial Stewardship + 5 Strategic Direction + 6 Quality & Patient Safety + 3 Corporate/Constitutional + 10 Governance & Compliance + 3 Risk Management + 3 Community Relations & Partnerships). If this trips on a legitimate future taxonomy edit, update the expected count here deliberately -- don't just relax the check." =
-    nrow(taxonomy) == 45
+  "Expected 43 total specific items in v3 (confirmed by hand-count against the v3 draft: 2 Executive Leadership + 4 Medical Staff & Clinical Governance + 9 Financial Stewardship + 5 Strategic Direction + 6 Quality & Patient Safety + 3 Corporate/Constitutional + 3 Compliance + 5 Oversight + 3 Risk Management + 3 Community Relations & Partnerships = 43; two fewer than v2's 45: In-Camera / Closed Meeting session moved to the unit-level is_procedural flag, and Board meeting minutes was removed August 31, 2026 as a procedural duplicate of the existing Prior minutes approval Procedural Marker category. If this trips on a legitimate future taxonomy edit, update the expected count here deliberately -- don't just relax the check." =
+    nrow(taxonomy) == 43
 )
 
 cat("Integrity checks passed.\n\n")
 cat("Parsed", nrow(taxonomy), "specific items across", length(unique(taxonomy$domain)), "domains.\n")
 print(table(taxonomy$domain, useNA = "ifany"))
-cat("\nGovernance & Compliance sub-tier breakdown:\n")
-print(table(taxonomy$sub_tier[taxonomy$domain == "Governance_Compliance"]))
 if (!is.null(procedural)) {
   cat("\nProcedural Markers table:", nrow(procedural), "categories.\n")
 }

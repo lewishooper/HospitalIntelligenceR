@@ -237,7 +237,7 @@ hospitals:
 - FAC: '600'
   name: ATIKOKAN GENERAL HOSPITAL
   hospital_type: Small Hospital
-  base_url: ''
+  base_url: 'https://www.aghospital.on.ca/'
   base_url_validated: no
   robots_allowed: no
   last_validated: '2026-07-12'
@@ -278,6 +278,15 @@ hospitals:
       override_reason: Hospital previously published board minutes but no longer does.
         Legacy corpus holds 29 documents.
       needs_review: yes
+- FAC: '601'
+  name: GUELPH HOMEWOOD
+  hospital_type: Specialty Mental Health Hospital
+  base_url: https://homewoodhealthcentre.com/
+  base_url_validated: yes
+  robots_allowed: yes
+  last_validated: '2026-10-03'
+  leadership_url: 'https://homewoodhealth.com/home/about-us/leadership/'
+  notes: "Private Corporation"
 - FAC: '606'
   name: BARRIE ROYAL VICTORIA REG HC
   hospital_type: Large Community Hospital

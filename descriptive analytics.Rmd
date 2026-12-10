@@ -1,0 +1,42 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+---
+
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Ctrl+Shift+Enter*. 
+```{r}
+rm(list=ls())
+library(tidyverse)
+df<-read.csv("E:/HospitalIntelligenceR/roles/minutes/outputs/step2_domain_match_test_qwen3_32b.csv")
+```
+
+
+```{r}
+rm(list=ls())
+library(tidyverse)
+df<-read.csv("E:/HospitalIntelligenceR/roles/minutes/outputs/step2_domain_match_test_qwen3_32b.csv")
+```
+## Overview of LLM output
+### Model = "qwen3:32b"
+The data set includes 63 hospitals and 1,418 Board Minutes.  These include both Annual meeting minutes and special minutes
+The data was parsed using standard techniques, based on pargarphs, as the unit of analysis. 
+
+```{r}
+lookup <- load_rollup_lookup("E:/HospitalIntelligenceR/roles/minutes/source/heading_rollup_lookup.csv")
+Headingsdf <- df %>%
+mutate(heading_category = classify_headings(section_title, lookup)) %>%
+group_by(heading_category) %>%
+  mutate(HeadingCount=n()) %>% select(heading_category,HeadingCount) %>% unique() %>%
+  filter(heading_category!="NA")
+
+ggplot(Headingsdf,aes(y=reorder(heading_category,HeadingCount),x=HeadingCount))+ geom_col()
+
+
+
+```
+
+

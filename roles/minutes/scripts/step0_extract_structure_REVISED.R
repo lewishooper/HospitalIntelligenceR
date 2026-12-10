@@ -374,25 +374,61 @@ strip_frontmatter <- function(lines) {
 }
 
 PROCEDURAL_EXCLUDED_KEYWORDS <- c(
-  "APPROVAL OF AGENDA", "CALL TO ORDER", "QUORUM", "ADJOURN", "OTHER BUSINESS"
+  "APPROVAL OF AGENDA", "CALL TO ORDER", "QUORUM", "ADJOURN",
+  "IN-CAMERA", "IN CAMERA", "CLOSED SESSION", "RESUME PUBLIC SESSION"
 )
-## REVISION (2026-08-28): "IN-CAMERA" / "IN CAMERA" removed from this list
-## per Skip's direction. These headings/mentions were being fully excluded
-## before Stage 2 ever saw them -- correct for the actual redacted/closed
-## content itself (which was never extracted from source in the first
-## place, per the extraction mandate), but wrong for the sentence in the
+## REVISION (2026-08-31, Skip's direction): "OTHER BUSINESS" removed from
+## this list. Unlike the other entries here, "Other Business" is a
+## miscellany bucket, not a fixed piece of meeting mechanics -- whatever
+## gets raised under it could substantively belong to any domain (a
+## budget question, a risk item, a partnership update). Excluding it
+## outright was silently discarding that content's chance to be
+## domain-matched; it should flow through to Stage 2 like any other unit
+## instead. It was also never one of the documented Procedural Markers
+## categories in the taxonomy doc (see the removed NOTE below, kept in
+## the git history of this file, not reproduced here) -- so dropping it
+## also brings this list back in line with the taxonomy's own canonical
+## list, same motivation as the In-Camera change above.
+## REVISION (2026-08-31, v3): "IN-CAMERA" / "IN CAMERA" / "CLOSED SESSION" /
+## "RESUME PUBLIC SESSION" added back to this list -- this REVERSES the
+## 2026-08-28 removal documented immediately below (kept for history: the
+## record of *why* it was removed still matters, it's just no longer
+## where the taxonomy landed).
+##
+## What changed: Skip's Aug 31 v3 taxonomy revision moved "In-Camera /
+## Closed Meeting session" OUT of Oversight (where v2 had it as a
+## Flag-Only specific item, filed under the old Governance & Compliance
+## domain's Oversight sub-tier) and INTO Procedural Markers outright.
+## Skip's reasoning (from the v3 doc): in the Ontario public-hospital
+## context, an in-camera marker in the open minutes is very unlikely to
+## ever carry analytically useful content beyond "this occurred," so
+## it's a meeting-mechanics marker, not a classified taxonomy item.
+## Frequency is still tracked -- just via this function / the unit-level
+## is_procedural flag downstream now, instead of via domain_hint plus a
+## Flag-Only specific item. This also makes the taxonomy doc's own
+## Procedural Markers table (which explicitly lists In-Camera as a
+## category, new in v3) agree with this script's exclusion list again --
+## they had been DELIBERATELY disagreeing since Aug 28 (that revision's
+## whole point was to let In-Camera through to domain_hint instead of
+## excluding it), and that arrangement is now obsolete.
+##
+## ORIGINAL REVISION NOTE (2026-08-28, superseded by the above -- kept
+## for history, does not describe current behaviour): "IN-CAMERA" /
+## "IN CAMERA" removed from this list per Skip's direction. These
+## headings/mentions were being fully excluded before Stage 2 ever saw
+## them -- correct for the actual redacted/closed content itself (which
+## was never extracted from source in the first place, per the
+## extraction mandate), but wrong, at the time, for the sentence in the
 ## OPEN, public minutes that simply notes the board moved in/out of an
-## in-camera or closed session. That mention is exactly what the v2
-## taxonomy's new "In-Camera / Closed Meeting session" item (Governance &
-## Compliance -> Oversight, Flag-Only action type) exists to count --
-## frequency of use, not content. v2's own Procedural Markers table (the
-## canonical "never assign a domain" list) never included In-Camera
-## either, which is corroborating evidence this exclusion was a Stage-0
-## keyword-list gap, not a deliberate taxonomy decision.
-## NOTE: "OTHER BUSINESS" remains excluded here and is NOT one of the four
-## documented Procedural Markers categories (Agenda approval / Prior
-## minutes approval / Call to order-quorum / Adjournment) either -- a
-## pre-existing scope decision, not raised as an issue, left as-is.
+## in-camera or closed session. That mention was, at the time, exactly
+## what the v2 taxonomy's "In-Camera / Closed Meeting session" item
+## (Governance & Compliance -> Oversight, Flag-Only action type) existed
+## to count -- frequency of use, not content. v2's own Procedural Markers
+## table did NOT include In-Camera either, which was corroborating
+## evidence at the time that the exclusion was a Stage-0 keyword-list
+## gap, not a deliberate taxonomy decision. The v3 revision above changes
+## that: In-Camera is now explicitly a Procedural Marker, so the gap this
+## note describes no longer exists -- it should be excluded again.
 
 is_procedural_excluded <- function(section_title, item_title) {
   hay <- toupper(paste(section_title, item_title, sep = " "))
@@ -408,14 +444,77 @@ is_procedural_excluded <- function(section_title, item_title) {
 ## these are generated from the taxonomy doc's own headings, not
 ## hand-retyped independently, which is what let "Corporate/Constitutional"
 ## silently drift from the taxonomy's "Corporate / Constitutional" before).
-## Copy these nine keys exactly from board_taxonomy_reference.rds's
-## `domain` column if this list is ever touched again -- don't retype by
-## hand. Also added: Community_Relations_Partnerships (v2's new 9th
-## domain) with a starter keyword set -- these are PROPOSED, not
-## validated against the corpus yet, and should be reviewed/adjusted by
-## Skip rather than treated as final, same as any other DOMAIN_KEYWORDS
-## expansion (this list's own long-standing convention: expanding it is a
-## scope decision, not a mechanical one).
+## Copy these keys exactly from board_taxonomy_reference.rds's `domain`
+## column if this list is ever touched again -- don't retype by hand.
+##
+## REVISION (2026-08-31, v3): "Governance_Compliance" retired as a single
+## key and split into "Compliance" and "Oversight" below -- v3's taxonomy
+## promotes both of that domain's former Sub-Tiers to standalone domains
+## (see taxonomy_parse_v2.R's own v3 revision note). The old combined
+## key's five keywords are reassigned by which v3 domain their underlying
+## taxonomy item now belongs to:
+##   - "CONFLICT OF INTEREST" -> Compliance (Compliance's "Conflict of
+##     interest policy & annual director disclosures" item)
+##   - "COMPLIANCE" (bare)    -> Compliance (the general regulatory-
+##     compliance items -- BPSAA declarations, PHIPA/OHSA/environmental/
+##     labour law -- all live in Compliance in v3)
+##   - "BOARD DEVELOPMENT"    -> Oversight (Oversight's "Board education
+##     and professional development updates" item)
+##   - "BOARD EVALUATION"     -> Oversight (Oversight's "Board
+##     self-evaluation / governance self-assessment" item -- this is the
+##     one that actually CHANGED domains in v3, per Skip's Aug 31
+##     direction: filed under the old combined domain's Compliance-side
+##     sub-tier before, it now lives in Oversight)
+##   - "GOVERNANCE" (bare)    -> DROPPED, not reassigned. This was always
+##     the vaguest of the five; under the old single combined domain it
+##     didn't matter which sub-tier a bare "governance" mention implied,
+##     but forcing it into Compliance or Oversight now would be a guess
+##     with no real basis. Left out and flagged here rather than silently
+##     assigned -- Skip's call whether it belongs to one, both, or
+##     neither going forward.
+## Two new keywords added, both PROPOSED: "PHIPA" and "OHSA" under
+## Compliance -- named directly in the v3 doc's "Regulatory compliance
+## (PHIPA, OHSA, environmental, labour law)" item, with no prior keyword
+## coverage beyond the bare "COMPLIANCE" catch-all. "MANDATED COMPLIANCE"
+## under Oversight -- for Oversight's "Mandated Compliance Reports (HSAA
+## and similar funder-required reporting)" item, which names "Compliance"
+## in its own item title despite living in the Oversight domain; worth
+## its own keyword rather than relying on the (now Compliance-only) bare
+## "COMPLIANCE" term to catch it.
+##
+## REVISION (2026-08-31, Skip's direction, same session): "ONTARIO
+## HEALTH" and "LHIN" moved from Community_Relations_Partnerships to
+## Compliance, and "MINISTRY OF HEALTH" / "MOH" added new, also under
+## Compliance. Skip's framing: these are control/regulatory agencies --
+## the body a hospital is answerable to -- not community partners, so a
+## mention of them reads as regulatory oversight rather than the
+## volunteer/liaison/community-engagement sense the rest of
+## Community_Relations_Partnerships's keywords are going for.
+## Worth flagging one tension this creates, not silently smoothing over:
+## the v3 taxonomy doc's own Community Relations & Partnerships domain
+## has a "Partnerships reports and updates" item whose Source Basis is
+## explicitly "Ontario Health / LHINs" -- so the taxonomy text itself
+## ties these agency names to the Partnerships domain, while this
+## keyword move now points them at Compliance instead. That's not a
+## contradiction this script can resolve (domain_hint is a heuristic
+## feed for comparison against the LLM, not the taxonomy itself, and
+## Coding Rule 2's cross-domain allowance means a unit mentioning
+## Ontario Health could legitimately match either or both domains) --
+## it's just worth knowing the two files now pull in different
+## directions on this specific term, in case that shows up as a
+## hint/LLM disagreement worth a closer look rather than a bug.
+## Also worth flagging: "MOH" is a 3-letter acronym and any_fixed_hit()
+## does a plain substring match (fixed = TRUE), not a whole-word match --
+## so it will also fire on any longer word that happens to contain "MOH"
+## (e.g. a proper name). Not changing the matching function itself here
+## (that's a bigger change affecting every keyword in this list, not
+## just this one), but flagged since "MOH" is shorter than anything else
+## currently in DOMAIN_KEYWORDS and therefore more collision-prone than
+## its neighbours.
+## All of the above -- the four Governance_Compliance-split
+## reassignments, the one drop, the Compliance additions, and this
+## agency-keyword move -- are PROPOSED, not validated against the corpus
+## yet. Review/adjust before treating as final.
 DOMAIN_KEYWORDS <- list(
   "Executive_Leadership" = c("CEO", "CHIEF EXECUTIVE", "CHAIR'S REPORT"),
   "Medical_Staff_Clinical_Governance" = c("MEDICAL ADVISORY", "MEDICAL AFFAIRS",
@@ -425,12 +524,22 @@ DOMAIN_KEYWORDS <- list(
   "Strategic_Direction" = c("STRATEG"),
   "Quality_Patient_Safety" = c("QUALITY", "PATIENT SAFETY", "ACCREDITATION"),
   "Corporate_Constitutional" = c("BYLAW", "BY-LAW", "CORPORATE OBJECTS"),
-  "Governance_Compliance" = c("CONFLICT OF INTEREST", "GOVERNANCE", "COMPLIANCE",
-                              "BOARD DEVELOPMENT", "BOARD EVALUATION"),
+  ## PROPOSED -- v3 split of the old "Governance_Compliance" key; see the
+  ## revision notes above for the per-keyword reassignment reasoning,
+  ## including the control-agency keywords added 2026-08-31.
+  "Compliance" = c("CONFLICT OF INTEREST", "COMPLIANCE", "PHIPA", "OHSA",
+                   "ONTARIO HEALTH", "LHIN", "MINISTRY OF HEALTH", "MOH"),
+  ## PROPOSED -- v3 split of the old "Governance_Compliance" key. Note
+  ## "BOARD EVALUATION" sits here, not under Compliance -- it moved
+  ## domains in v3 (see above).
+  "Oversight" = c("BOARD DEVELOPMENT", "BOARD EVALUATION", "MANDATED COMPLIANCE"),
   "Risk_Management" = c("RISK", "GENERATOR", "INFRASTRUCTURE", "EMERGENCY PREPAREDNESS"),
   ## PROPOSED -- new v2 domain, not yet validated against the corpus.
+  ## "ONTARIO HEALTH" / "LHIN" moved out to Compliance 2026-08-31 (see
+  ## above) -- this domain's keyword set is now the volunteer/liaison/
+  ## community-engagement sense only, not funder/regulator mentions.
   "Community_Relations_Partnerships" = c("VOLUNTEER", "LIAISON COMMITTEE",
-                                         "PARTNERSHIP", "ONTARIO HEALTH", "LHIN")
+                                         "PARTNERSHIP")
 )
 
 domain_hint <- function(section_title, subsection_title, item_title) {
@@ -484,6 +593,59 @@ flag_decision_language <- function(unit_text) {
 }
 
 ## ---------------------------------------------------------------------
+## 5d. Policy-approval hint (Stage 0 heuristic, cross-cutting, NOT a domain)
+## ---------------------------------------------------------------------
+## REVISION (2026-09-02, Skip's direction): the v3 taxonomy has no "Policy"
+## domain, key, or action_type -- policy approvals (investment policy,
+## conflict-of-interest policy, HR policy, etc.) are classified by their
+## SUBJECT MATTER domain like everything else (e.g. an investment policy
+## still lands in Financial_Stewardship). That's the correct design --
+## "policy" is an instrument type, not a governance subject, and adding
+## it as an 11th domain would just compete with existing domains on every
+## policy-related unit instead of resolving anything. But it means
+## "how much of the board's work was policy-making" isn't queryable at
+## all right now, even though a policy approval and a one-off motion
+## approval currently look identical (both just Action Type = Approve
+## under whatever domain fits).
+##
+## This flag closes that gap the cheap way, mirroring is_procedural's
+## existing pattern: a deterministic, title-only heuristic that runs
+## for free in this same Stage 0 pass, orthogonal to domain assignment.
+## A unit can be BOTH domain_hint = "Financial_Stewardship" AND
+## is_policy_hint = TRUE -- these are two independent questions (what is
+## this about vs. is this a named-policy instrument), not competing
+## classifications.
+##
+## Deliberately checks TITLES ONLY (section/subsection/item), same as
+## domain_hint() -- not unit_text. Board minutes routinely use the word
+## "policy" in body prose with no policy-approval action attached (e.g.
+## "in accordance with hospital policy," "policy requires quarterly
+## review") -- matching body text would flood this flag with false
+## positives from incidental mentions. Matching only the heading/title
+## restricts it to units that are actually ABOUT a named policy
+## (e.g. "Investment Policy Approval," "Update to HR Policy 4.2"),
+## which is what "policy hint" is meant to capture.
+##
+## Named "_hint" (not "is_policy") deliberately, same convention as
+## domain_hint -- this is a Stage 0 heuristic to be cross-checked, not a
+## final classification. Whether it needs a Stage 2 LLM-judged
+## counterpart (catching policy actions with no "policy" wording, e.g.
+## "Code of Conduct," "Whistleblower Protection Guidelines") is an open
+## question, deferred until this cheap version has been checked against
+## real corpus hits.
+## PROPOSED -- not yet validated against the corpus. Two known real
+## corpus hits exist in the taxonomy's own source items ("investment
+## policy," "conflict of interest policy") confirming the keyword is
+## live in real minutes text, but the false-positive/false-negative
+## rate at scale is unchecked.
+POLICY_KEYWORDS <- c("POLICY", "POLICIES")
+
+policy_hint <- function(section_title, subsection_title, item_title) {
+  hay <- toupper(paste(section_title, subsection_title, item_title, collapse = " "))
+  any_fixed_hit(hay, POLICY_KEYWORDS)
+}
+
+## ---------------------------------------------------------------------
 ## 6. Top-level driver
 ## ---------------------------------------------------------------------
 extract_stage0 <- function(full_text, fac = NA, doc_date = NA) {
@@ -499,6 +661,7 @@ extract_stage0 <- function(full_text, fac = NA, doc_date = NA) {
   
   df$is_procedural_excluded <- mapply(is_procedural_excluded, df$section_title, df$item_title)
   df$domain_hint <- mapply(domain_hint, df$section_title, df$subsection_title, df$item_title)
+  df$is_policy_hint <- mapply(policy_hint, df$section_title, df$subsection_title, df$item_title)
   df$is_motion <- (!is.na(df$motion_num) | df$unit_kind == "motion" |
                      vapply(df$unit_text, flag_decision_language, logical(1)))
   df$is_bundled <- mapply(flag_bundled, df$section_title, df$subsection_title,
@@ -511,32 +674,24 @@ extract_stage0 <- function(full_text, fac = NA, doc_date = NA) {
   df[, c("unit_id", "fac", "doc_date", "section_num", "section_title",
          "subsection_title", "item_num", "item_title", "motion_num",
          "unit_kind", "is_motion", "is_bundled", "is_procedural_excluded",
-         "domain_hint", "needs_narrative_split", "word_count", "unit_text")]
+         "domain_hint", "is_policy_hint", "needs_narrative_split", "word_count", "unit_text")]
 }
 
 ## ---------------------------------------------------------------------
-## 7. Test harness against the two pasted samples
+## Section 7 (standalone test harness against the two original pasted
+## samples) REMOVED 2026-08-31, per Skip's direction. Reasoning for the
+## record: this block only ever ran when the file was executed directly
+## (guarded by sys.nframe() == 0) -- it was already inert in the actual
+## production path, since step0_batch_run.R sources this file rather
+## than running it standalone (that's the same sourcing relationship
+## behind the separately-tracked step0_batch_run.R filename-mismatch
+## bug -- see MINUTES_STATE.md). It also depended on two hand-pasted
+## fixture files (samples/campbellford_328.txt, samples/sinai_3328.txt)
+## from the very first exploratory session, predating the real
+## 1000-meeting batch validation the project has since moved to via
+## step0_batch_run.R -- as a smoke test it was already superseded, not
+## just unused. If a quick single-document sanity check is ever wanted
+## again, `extract_stage0(txt, fac = ..., doc_date = ...)` is still
+## exported and callable directly from the console with any pasted
+## text -- no harness scaffolding required to do that.
 ## ---------------------------------------------------------------------
-if (sys.nframe() == 0) {
-  samples <- list(
-    campbellford = "samples/campbellford_328.txt",
-    sinai = "samples/sinai_3328.txt"
-  )
-  for (nm in names(samples)) {
-    path <- samples[[nm]]
-    if (!file.exists(path)) next
-    txt <- paste(readLines(path, warn = FALSE), collapse = "\n")
-    out <- extract_stage0(txt, fac = nm, doc_date = NA)
-    cat("\n============================\n", nm, " -- ", nrow(out), " units\n============================\n", sep = "")
-    for (i in seq_len(nrow(out))) {
-      r <- out[i, ]
-      cat(sprintf("[%2d] sec=%-4s subsec=%-24s item=%-4s motion=%-11s kind=%-10s mot=%-5s bund=%-5s excl=%-5s narsplit=%-5s wc=%-4d dom=%s\n    %s\n",
-                  r$unit_id, r$section_num, substr(ifelse(is.na(r$subsection_title),"",r$subsection_title),1,22),
-                  r$item_num, ifelse(is.na(r$motion_num),"",r$motion_num), r$unit_kind,
-                  r$is_motion, r$is_bundled, r$is_procedural_excluded, r$needs_narrative_split,
-                  r$word_count, ifelse(is.na(r$domain_hint),"-",r$domain_hint),
-                  substr(paste0(ifelse(is.na(r$item_title),"",r$item_title)," | ",r$unit_text),1,160)))
-    }
-    write.csv(out, paste0("output_", nm, ".csv"), row.names = FALSE, na = "")
-  }
-}

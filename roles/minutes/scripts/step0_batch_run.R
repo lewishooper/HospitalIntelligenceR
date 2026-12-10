@@ -8,15 +8,20 @@
 ## (e.g. the Sinai formal-vs-informal-approval wording noted during
 ## review -- logged, not addressed yet, see the Stage 0 design note).
 ##
-## Run this from the TestCode project root (same folder step0_extract_
-## structure.R lives in, alongside data/minutes_analytical_master.rds).
-## Outputs:
-##   working/stage0_batch_units.csv   -- every extracted unit, one row each,
-##                                        tagged with meeting_id. Intermediate
-##                                        data for a later stage to read.
-##   outputs/stage0_batch_summary.csv -- one row per sampled meeting: unit
-##                                        counts, flag rates, domain-hint
-##                                        coverage, and a structure_flag.
+## Run this via source()/Rscript with no working-directory assumptions --
+## paths are absolute (see MINUTES_SCRIPTS/MINUTES_OUTPUTS below).
+## Reads step0_extract_structure_REVISED.R and minutes_analytical_master.rds
+## from the minutes role's scripts/outputs folders (see the 2026-08-31
+## revision note below for the folder-structure change from the
+## TestCode-root/`data/`/`working/` layout this doc block used to
+## describe).
+## Outputs (both under E:/HospitalIntelligenceR/roles/minutes/outputs):
+##   working/stage0_batch_units.csv -- every extracted unit, one row each,
+##                                      tagged with meeting_id. Intermediate
+##                                      data for a later stage to read.
+##   stage0_batch_summary.csv       -- one row per sampled meeting: unit
+##                                      counts, flag rates, domain-hint
+##                                      coverage, and a structure_flag.
 ## Send both back (or just paste the printed summary) for review.
 ##
 ## ---------------------------------------------------------------------
@@ -137,9 +142,47 @@
 ##   first, then that one.
 ## ---------------------------------------------------------------------
 
-source(here::here("step0_extract_structure.R"))
+## ---------------------------------------------------------------------
+## REVISION (2026-08-31, Skip's direction): path handling rewritten to
+## match the minutes role's actual, confirmed folder structure --
+## scripts in E:/HospitalIntelligenceR/roles/minutes/scripts, all
+## outputs (including minutes_analytical_master.rds -- there is no
+## separate top-level E:/HospitalIntelligenceR/data folder) in
+## E:/HospitalIntelligenceR/roles/minutes/outputs. `here::here()` is
+## dropped in favour of explicit absolute paths, same reasoning as
+## taxonomy_parse_v2.R's Aug 31 revision: it resolves the previously
+## open "here::here() path resolution dependencies need confirmation
+## before testing" item (MINUTES_STATE.md) rather than leaving it
+## unconfirmed, and matches the convention every other minutes-role
+## script already uses (plain absolute/relative strings, no here()).
+##
+## This also fixes, in passing, the source() filename bug tracked
+## separately in MINUTES_STATE.md/PROJECT_STATE.md: this line used to
+## read `source(here::here("step0_extract_structure.R"))` -- the
+## ORIGINAL filename, without the "_REVISED" suffix the actual file on
+## disk carries -- which would have hard-failed the moment this script
+## was run standalone rather than left as a stale reference sitting
+## next to the correct file. Now points at the real filename.
+##
+## Intermediate/working output, decided Aug 31: `stage0_batch_units.csv`
+## (intermediate data for a later stage to read) lives in
+## MINUTES_OUTPUTS_WORKING (roles/minutes/outputs/working), kept visibly
+## separate from `stage0_batch_summary.csv` (a final, review-ready
+## output) which stays directly in MINUTES_OUTPUTS. This was flagged as
+## an open judgment call in the prior revision of this script (no
+## top-level `working/` folder alongside `outputs/`, since the minutes
+## role doesn't use one) -- Skip's direction: keep the working/final
+## distinction, but as a subfolder under outputs/ rather than a
+## top-level sibling folder.
+## ---------------------------------------------------------------------
 
-meetings <- readRDS(here::here("data", "minutes_analytical_master.rds"))
+MINUTES_SCRIPTS <- "E:/HospitalIntelligenceR/roles/minutes/scripts"
+MINUTES_OUTPUTS <- "E:/HospitalIntelligenceR/roles/minutes/outputs"
+MINUTES_OUTPUTS_WORKING <- file.path(MINUTES_OUTPUTS, "working")
+
+source(file.path(MINUTES_SCRIPTS, "step0_extract_structure_REVISED.R"))
+
+meetings <- readRDS(file.path(MINUTES_OUTPUTS, "minutes_analytical_master.rds"))
 cat("Loaded minutes_analytical_master.rds:", nrow(meetings), "rows,",
     ncol(meetings), "columns\n")
 
@@ -233,6 +276,13 @@ meetings <- meetings[has_text, , drop = FALSE]
 cat("Excluded", n_no_text, "meeting(s) with missing/too-short full_text (<= 200 chars).\n")
 cat("Meetings remaining after exclusions:", nrow(meetings), "of", n_start, "\n\n")
 
+## RAISED to 1000 (2026-09-02, Skip's direction) -- resolves the standing
+## discrepancy between this line (previously 100) and every revision-note
+## comment above claiming 1000 was already the baseline. This is the
+## actual full-corpus-ish run those comments describe; pick_sample()
+## below already falls back to "take everything available" if the
+## post-exclusion corpus has fewer than 1000 usable meetings, so this is
+## safe to leave at 1000 even if the real number sampled comes out lower.
 SAMPLE_SIZE <- 1000
 set.seed(42)  # reproducible -- rerun with a different seed for a second look
 
@@ -417,11 +467,14 @@ for (i in seq_len(nrow(sample_df))) {
 summary_df <- do.call(rbind, summary_rows)
 combined <- if (length(all_units) > 0) do.call(rbind, all_units) else data.frame()
 
-dir.create(here::here("working"), showWarnings = FALSE)
-dir.create(here::here("outputs"), showWarnings = FALSE)
-write.csv(summary_df, here::here("outputs", "stage0_batch_summary.csv"), row.names = FALSE, na = "")
+dir.create(MINUTES_OUTPUTS, showWarnings = FALSE, recursive = TRUE)
+dir.create(MINUTES_OUTPUTS_WORKING, showWarnings = FALSE, recursive = TRUE)
+write.csv(summary_df, file.path(MINUTES_OUTPUTS, "stage0_batch_summary.csv"), row.names = FALSE, na = "")
 if (nrow(combined) > 0) {
-  write.csv(combined, here::here("working", "stage0_batch_units.csv"), row.names = FALSE, na = "")
+  ## Was working/stage0_batch_units.csv under a top-level working/
+  ## folder; now roles/minutes/outputs/working/stage0_batch_units.csv --
+  ## see the Aug 31 revision note near the top of this script.
+  write.csv(combined, file.path(MINUTES_OUTPUTS_WORKING, "stage0_batch_units.csv"), row.names = FALSE, na = "")
 }
 
 cat("\n===================== BATCH SUMMARY =====================\n")
@@ -470,8 +523,8 @@ if (nrow(combined) > 0) {
   }
 }
 
-cat("\nSaved: outputs/stage0_batch_summary.csv",
-    if (nrow(combined) > 0) "and working/stage0_batch_units.csv" else "", "\n")
+cat("\nSaved:", file.path(MINUTES_OUTPUTS, "stage0_batch_summary.csv"),
+    if (nrow(combined) > 0) paste0("\nand ", file.path(MINUTES_OUTPUTS_WORKING, "stage0_batch_units.csv")) else "", "\n")
 
 ## ---------------------------------------------------------------------
 ## WATCHLIST (added Aug 23, 2026): the three facilities that clustered

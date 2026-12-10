@@ -2,13 +2,13 @@
 project: HospitalIntelligenceR
 workstream: minutes
 type: workstream-state
-date: 2026-08-28
+date: 2026-09-01
 ---
 
 # MINUTES_STATE.md
 
 **Board Minutes Workstream — Detailed State**
-*Last Updated: August 28, 2026*
+*Last Updated: September 1, 2026*
 
 > **What This File Is.** The detailed rolling state for the board minutes workstream — corpus
 > counts, design decisions, per-hospital quirks, and what's left before the analytical master can
@@ -16,141 +16,17 @@ date: 2026-08-28
 > Pulled in deliberately when board minutes work is the active topic — not read automatically every
 > session the way `PROJECT_STATE.md` is.
 >
-> **Update, August 28, 2026.** Taxonomy re-parse plus a review of the three TestCode scripts
-> against it — see the "Domain-Match Funnel" section below for full detail, summarized here:
-> 1. **`board_taxonomy_reference.rds` re-parsed from `BoardDecisionTaxonomy.md` v2.** New parser
->    (`taxonomy_parse_v2.R`) — the old one is untraceable in project knowledge/`RESOURCES.md`,
->    same pattern as `minutes_analytical_master.R` (Aug 2). 45 specific items across 9 domains
->    confirmed; also produces `board_taxonomy_procedural.rds` and `board_taxonomy_coding_rules.txt`.
-> 2. **In-Camera / Closed Meeting conflict found and resolved** (Skip's direction): Stage 0 was
->    fully excluding in-camera mentions before Stage 2 ever saw them, but v2 wants them tracked as
->    a Flag-Only frequency signal, not excluded. Content was never at risk either way — the
->    extraction mandate already ensures actual closed-session content is never captured from
->    source; this is about counting the *mention* of going in-camera in the public open minutes.
->    Fixed in `step0_extract_structure.R` and `step2_domain_match_poc.R`.
-> 3. **Domain-name canonicalization locked down across all 9 domains** (Skip's direction, broader
->    than the original single-domain ask): the `Corporate/Constitutional` vs
->    `Corporate / Constitutional` drift (Coding Rule 4) was a symptom of two independently-typed
->    files drifting, not a punctuation problem specific to that one domain. Locked down an ASCII
->    snake_case slug (e.g. `Corporate_Constitutional`) as the canonical/matching identifier for all
->    nine domains, generated once by the parser, never hand-retyped — with the original
->    human-readable heading kept as `domain_display` for prose/chart/publication use only.
->    `DOMAIN_KEYWORDS` updated to match; verified programmatically identical to the parser's output.
-> 4. **Workstream A's sign-off, against real flagged sample rows from the 100-unit review — DONE,
->    same day.** Skip uploaded the actual `step2_domain_match_test_qwen3_32b.csv` from the Aug
->    24/26 TestCode run and we checked every cited unit against its real text (not just the
->    taxonomy document's abstract reasoning). Findings:
->    - **Coding Rule 1 (committee-minutes-receipt), units 6/8/11/16/17:** 4 of 5 confirm cleanly —
->      thin/no-content committee reports (Professional Staff Association, Corporate Resources
->      Committee, VP Operations and Capital Planning, Governance Committee) that got `NONE` now
->      correctly route by committee subject-matter. **One flagged, not resolved:** unit 17
->      (952_2021-09-16) has a heading/body mismatch ("Resources Committee" heading, "Governance
->      Committee" body text) that looks like a Stage 0 unit-boundary issue, not purely a Stage 2
->      domain call — needs a manual look, not assumed fixed by Rule 1 alone. See Open Items.
->    - **Governance & Compliance → Oversight, units 4/11/13/26/30/36 + the named 888_2017-09-26
->      disagreement:** all confirmed as Oversight-pattern content (Chair updates, CEO-report
->      "kudos," a second real in-camera/closed-session mention beyond the originally-cited case).
->      **Policy confirmed, same day:** three of these (11 → 804_2012-10-03, 26 → 662_2025-09-02, 13
->      → 596_2017-10-05) were *already* classified Executive Leadership under v1 — not `NONE`, not
->      wrong in the old sense — but are exactly the pure CEO/Chair report-receipt content v2's
->      narrower Executive Leadership was designed to move out. **Confirmed as policy: pure
->      report-receipt reclassifies from Executive Leadership to Oversight even where the old answer
->      wasn't `NONE`.** This is a real, material behavior change from v1, not just a fix to missed
->      cases — flagging it here so it isn't mistaken for "no change needed" later.
->    - **In-Camera fix confirmed with two independent real examples**, not just the one named case:
->      "Motion... adjourns to the Executive In-Camera Session" (RESTRICTED IN-CAMERA heading) and
->      "the Board moved into closed session" (Closed Session heading) — both were `NONE`, both
->      should now be Oversight → In-Camera/Closed Meeting (Flag-Only).
->    - **Unit 14 ambiguity resolved — methodological finding, not a taxonomy problem.** `unit_id`
->      resets per meeting (Stage 0 numbers each meeting's own units starting at 1), so "unit 14"
->      appears 5 times in the 100-row sample with unrelated content each time. Checked all five:
->      the Liaison Committee case (928_2017-09-26) confirms the Community Relations & Partnerships
->      routing from Aug 27; the named CEO's-Report case (888_2017-09-26) confirms Oversight; a
->      patient-compliment case (626_2026-01-27) was already correctly Quality & Patient Safety, no
->      change; two others (next-meeting logistics, a title-only Research Committee reference) are
->      correctly `NONE` — genuinely no content to classify, not a Rule 1 miss. **Any future
->      citation of "unit N" needs a `meeting_id` attached, or it's ambiguous** — worth adopting as a
->      standing convention for any future manual review.
->    - **Cross-domain rule, 826_2026-03-12 #8:** confirmed exact match to the taxonomy doc's own
->      citation (accreditation presentation; `domain_hint` said Quality & Patient Safety + Risk
->      Management, LLM said Governance & Compliance). Confirmed the *principle* is right — this
->      case should get 2 domains once Workstream B exists, not evidence that the current
->      single-domain output is broken.
->    - **Gate assessment: closed.** Both halves of Workstream A's gate (re-parse + sign-off against
->      real sample rows) are done. Workstream B (multi-domain output) and Workstream C
->      (Coding-Rules-into-prompt) are cleared to start, subject to the Aug 27 sequencing note
->      (Workstream A's later validation steps — re-running the 100-unit sample, then the
->      full-corpus run — should still wait for the Lakeridge-triggered master rebuild).
-> 5. Physical TestCode migration into the repo — still not confirmed, unrelated to the gate closing.
-> 6. Full writeup: `DomainMatchScriptsReview_2026-08-28.md` (scope note there is now superseded by
->    the sign-off above — Workstream B/C are no longer "correctly gated," they're cleared to start).
->
-> **Update, August 27, 2026.**
-> 1. **TestCode pilot reached a GO decision (Aug 26)** on an LLM-based domain-match approach (a
->    Stage 0–3 bottom-up funnel) for classifying board minutes against the Decision Taxonomy, and a
->    migration plan into this project's `minutes` role was drafted. New major section below,
->    "Domain-Match Funnel (Board Decision Taxonomy)."
-> 2. **`BoardDecisionTaxonomy.md` revised to v2**, implementing all 8 items from Workstream A of the
->    TestCode Post-Review plan — a new Oversight sub-tier under Governance & Compliance, a new
->    9th domain (Community Relations & Partnerships), a general (not item-specific) cross-domain
->    output rule, and three new specific items (In-Camera/Closed Meeting, Mandated Compliance
->    Reports, Accreditation, Redevelopment). All of Skip's judgment calls in the draft reviewed and
->    confirmed same day — no open judgment calls remain in the document.
-> 3. **Not yet re-parsed into `board_taxonomy_reference.rds`.** The existing parser was tied to the
->    superseded two-pass pipeline and doesn't handle v2's new `Sub-Tier` column or its restructured
->    non-tabular sections (Coding Rules, Procedural Markers). **Flagged as the concrete next
->    blocking step — see Open Items and the new section below.**
-> 4. Confirmed no schema mismatch (TestCode's assumed `minutes_analytical_master.rds` schema matches
->    the live master exactly), no predecessor domain-matching code in the `minutes` role to
->    reconcile against, and no script-naming collision with the port.
-> 5. **Physical file migration into `E:/HospitalIntelligenceR/roles/minutes/` is Skip's pending local
->    step** — not yet confirmed done as of this session.
->
-> **Correction/Update, August 2, 2026.**
-> 1. **This file briefly appeared unavailable in project knowledge earlier today** — read
->    successfully earlier in the session, then not. Cause confirmed: Skip added a refreshed copy
->    and deleted the old one, and project knowledge's sync caught mid-transition. The file was
->    never actually lost, and this is unrelated to the repository-purge investigation in
->    `FILE_INVENTORY_CHECK.md` — noted here only because the timing briefly looked alarming before
->    Skip clarified it.
-> 2. **`minutes_analytical_master.R`** — the script that builds `minutes_analytical_master.rds` —
->    was separately untraceable in project knowledge and in `RESOURCES.md`'s archive manifest (see
->    `FILE_INVENTORY_CHECK.md`). Skip located and uploaded it directly.
-> 3. **`minutes_analytical_master.rds` successfully rebuilt: 3,510 rows**, sourced from the
->    corrected Kingston-fixed, Geraldton-inclusive `minutes_dedup_final.rds`. Three patches applied
->    to the recovered script — full detail in the Master Files table and script-recovery note below.
-> 4. **A new, previously undocumented symptom of the Kingston row anomaly was found:** 34 rows also
->    carry `corpus = NA`, not just the already-documented `tier`/`dedup_status` vocabulary mismatch.
->    Patched narrowly in `minutes_analytical_master.R`; root cause still not identified — see the
->    FAC 978 addendum below.
-> 5. **W1 (Corpus Demographics / descriptive review) built** — two new scripts, publication figures
->    anonymized at the hospital level. New section near the bottom of this file.
->
-> **Caveat carried forward from July 25.** Rebuilt from what was directly visible in the prior
-> monolithic `PROJECT_STATE.md` (its first ~115 and last ~120 lines were readable in full; the
-> middle, ~590 lines, was not) plus subsequent sessions' own work. Individual hospital-specific
-> narrative that lived only in that invisible middle section may be missing here — review against
-> the git history of the old file if something feels absent.
->
-> **Correction, July 27.** The July 25 version of this file stated `minutes_analytical_master.rds`
-> "does not exist yet." This was a factual error, not staleness — the file exists (3,386 rows × 10
-> columns) and was loaded and used successfully this session by
-> `minutes_partnership_dedup_mark.R`. See the Master Files table and the Partnership Dedup section
-> below.
->
-> **Correction, July 29.** While confirming Geraldton's pre-merge baseline counts, found FAC 978
-> (Kingston)'s current-side rows had been written twice — 34 kept documents and 22
-> legacy-wins-dropped documents each existed as exact duplicate rows, inflating
-> `minutes_dedup_final.rds` by 34 and `minutes_dedup_marked.rds` by 56 beyond what this file had
-> documented since the July 23-25 close-out. Diagnosed and fixed the same session — see the FAC 978
-> section below for full detail. **This means every row count this file quoted for
-> `minutes_dedup_final.rds` / `minutes_dedup_marked.rds` between July 25 and July 29 was 34/56 rows
-> higher than the genuinely-deduplicated corpus.** `minutes_analytical_master.rds` and
-> `_gov_v2.rds` were never rebuilt to include Kingston at all (still their original pre-Kingston
-> 3,386 rows throughout this whole window — see Open Items), so neither of those was ever
-> contaminated by this bug; only `minutes_dedup_final.rds` and `minutes_dedup_marked.rds` were
-> affected, and both are now corrected.
-
+> **Regenerated September 1, 2026.** This file had accumulated a long stack of dated "Update"
+> blocks narrating the same events already described in the sections below — particularly the
+> Domain-Match Funnel section's taxonomy v2→v3 evolution, and the Corpus State corrections that
+> duplicated the FAC 978/Geraldton sections' own history. Consolidated into current-state prose
+> throughout; nothing substantive was dropped, only the repeated narration of it. Full
+> session-by-session history lives in `docs/SessionSummaries/`, not here:
+> `SessionSummary2026-08-02.md` (master rebuild, W1 build), `SessionSummary2026-08-27.md` (v2
+> taxonomy drafted, GO decision), `SessionSummary2026-08-28.md` (v2 re-parse, sign-off),
+> `SessionSummary2026-08-31.md` (v3 taxonomy, script path fixes), `SessionSummary2026-09-01.md`
+> (multi-domain build, taxonomy trim). Going forward, new work updates the relevant section below
+> in place — it doesn't get prepended as another dated block here.
 ---
 
 ## Corpus State — Post-Kingston-Fix-and-Geraldton (July 29, 2026; master rebuilt August 2, 2026)
@@ -709,130 +585,133 @@ Full session narrative: `SessionSummary2026-08-02.md`.
 
 ---
 
-## Domain-Match Funnel (Board Decision Taxonomy) — TestCode Pilot Migration, August 26-27, 2026
+## Domain-Match Funnel (Board Decision Taxonomy)
 
-**Background.** `TestCode` (`E:/TestCode/`) was a deliberately isolated pilot — sole purpose: prove
-out Claude Code end-to-end, and produce a first real answer to "quantify board effort via the
-Decision Taxonomy (domain × action-type × authority-tier), per meeting." An original two-pass
-taxonomy-first classification approach (Pass 1 screens all 35 items, Pass 2 verifies each with a
-quote) hit a whack-a-mole prompt-tuning pattern (Aug 15-20) and was paused. Reframed Aug 21-22 into
-a bottom-up **Stage 0-3 funnel**: Stage 0 (extract/segment, deterministic, no LLM), Stage 1 (broad
-activity classification — not built), Stage 2 (domain match), Stage 3 (specific-item match — not
-built). Stage 0 ran at 1000-meeting scale (Aug 24); a Stage 2 domain-match POC ran 100 real units
-against a local LLM (`qwen3:32b`) the same day, estimating ~57% eligible-unit coverage (vs. ~38%
-for the prior keyword-hint dictionary) at 93% agreement where comparable.
+**What this is.** A separate workstream from the corpus-building work above, migrated in from an
+isolated Claude Code pilot (`TestCode`, `E:/TestCode/`) that proved out an approach to answering
+"quantify board effort via the Decision Taxonomy (domain × action-type × authority-tier), per
+meeting." The design is a bottom-up **Stage 0-3 funnel**: Stage 0 (extract/segment, deterministic,
+no LLM), Stage 1 (broad activity classification — not built, may not be needed), Stage 2 (domain
+match, LLM-based), Stage 3 (specific-item match — not built). An LLM-based Stage 2 domain classifier
+was adopted over a keyword-hint dictionary baseline after a manual review confirmed meaningfully
+better coverage and accuracy (86% correct-or-acceptable on a 100-unit hand review). No predecessor
+domain-matching code existed in the `minutes` role to reconcile against, and the migration hit no
+schema or naming conflicts.
 
-**GO decision, August 26.** A 100-unit manual review of the Stage 2 POC's output confirmed the
-LLM-based domain match as the adopted baseline over the keyword-hint dictionary (68% clean-correct,
-86% correct-or-acceptable). Five recurring, nameable error causes were identified from the 14% that
-weren't clean wins — not scattered noise, which is what made scaling worth the investment. A
-`TestCode — Stage 2+ Development Plan (Post-Review)` was drafted the same day, defining four
-workstreams: **A** (taxonomy revision — blocking, do first), **B** (multi-domain output capacity),
-**C** (prompt/model tuning for the local LLM), **D** (Stage 0 follow-ups — non-blocking).
+### Current state, September 1, 2026
 
-**Migration plan, August 26.** A migration document was drafted covering the port from `TestCode`
-into this project's `minutes` role. Ready-to-port scripts identified: `step0_extract_structure.R`,
-`step0_batch_run.R`, `BoardDecisionTaxonomy.md` (pending Workstream A revision),
-`step2_domain_match_poc.R`, `claude_step2_build_review_workbook.R`. Reference-only docs identified
-(Pilot Project Plan, Session Handoff Summary, Paradigm Reframe Framing Note, Stage 0 Design &
-Prototype Results, Stage 2 POC Results, the Post-Review plan, the migration document itself) —
-recommended for a `RevisedWorkplan` folder in project knowledge. Superseded two-pass pipeline files
-(`step3c_two_pass.R` and variants) identified for archive-don't-delete, not port. **Physical
-migration (copying files into `E:/HospitalIntelligenceR/roles/minutes/`, archiving the two-pass
-work, committing) is Skip's local step — not yet confirmed done.**
+**Taxonomy: v3, 43 specific items across 10 domains.** Document:
+`Ontario_Hospital_Board_Decision_Taxonomy_v3_DRAFT.md`. Domains, with item counts: Executive
+Leadership (2), Medical Staff & Clinical Governance (4), Financial Stewardship (9), Strategic
+Direction (5), Quality & Patient Safety (6), Corporate / Constitutional (3), Compliance (3),
+Oversight (5), Risk Management (3), Community Relations & Partnerships (3). Four **Coding Rules**
+govern classification: (1) committee-minutes-receipt — classify by the committee's own
+subject-domain regardless of recorded discussion; (2) cross-domain output — up to 2 domains per
+unit, from real content, capped and guarded against becoming a general hedge; (3) procedural marker
+rule — procedural units never get a domain, but are tagged (`is_procedural_excluded`), never
+silently dropped; (4) domain-name canonicalization — an ASCII snake_case slug (e.g.
+`Corporate_Constitutional`) is the one canonical, code-facing identifier for every domain, generated
+once by the parser, never hand-retyped.
 
-**Pre-flight checks, August 27 — no blockers found:**
-- **Schema check: no mismatch.** TestCode's assumed `minutes_analytical_master.rds` schema (`fac`,
-  `MOHMasterName`, `type`, `type_group`, `filename`, `meeting_date`, `corpus`, `tier`, `local_path`,
-  `full_text`) matches the live master exactly.
-- **No predecessor domain-matching code found in the `minutes` role.** `minutes_classify.R` is a
-  document-level classifier (`doc_class`: minutes/summary_minutes/agenda/other) — a different job
-  from Stage 2's unit-level 8(now 9)-domain match. Nothing to archive or reconcile against.
-- **No naming collision** — real `minutes` role scripts use a `minutes_` prefix; TestCode's
-  `step0_`/`step2_` naming doesn't collide.
-- **Adjacent-taxonomy note (not a conflict, but worth documenting explicitly):** the `minutes`
-  role's W3 workstream already uses a *different* taxonomy — LH's 16-area board-foci lexicon — for a
-  related-but-distinct purpose (descriptive topic prevalence over time, not decision/effort
-  quantification). The "start here" pointer doc for the migrated files should name this distinction
-  so a future reader doesn't try to merge the two taxonomies.
-- **Sequencing flag:** the live `minutes_analytical_master.rds` is due for another rebuild once
-  Lakeridge (952) responds (see Corpus State / Open Items above — this also touches the
-  `minutes_current_dated.rds` Geraldton gap and the `_gov_v2` rebuild). Workstream A itself (pure
-  taxonomy-document editing) is unaffected, but Workstream A's own Step 3 (re-run the 100-unit
-  sample against the revised prompt/taxonomy) and Step 6 (full-corpus run) should sequence *after*
-  that rebuild, not before, to avoid validating against soon-to-be-superseded rows.
-- **Roadmap placement — open, not blocking.** "Quantify board effort via domain × action-type ×
-  authority-tier" isn't currently named in the five-paper roadmap or the W1-W6B analytics menu.
-  Worth deciding whether it feeds Paper 2, becomes a new analytics-menu item, or stands alone,
-  before this accumulates more scope.
+**How the taxonomy got here (v1 → v3):** v2 (Aug 27) added an Oversight sub-tier under a combined
+Governance & Compliance domain, a 9th domain (Community Relations & Partnerships), the general
+cross-domain rule, and several new items; signed off against real flagged sample rows Aug 28. v3
+(Aug 31) retired Governance & Compliance entirely, promoting its two sub-tiers to standalone
+**Compliance** and **Oversight** domains, moved Board self-evaluation from Compliance to Oversight,
+and moved In-Camera / Closed Meeting session out of Oversight (where it was a Flag-Only item) into
+Procedural Markers outright — Skip's judgment that an in-camera marker in the open minutes is very
+unlikely to carry classifiable content. Today (Sept 1), "Board meeting minutes" was removed from
+Compliance as a procedural duplicate of the existing Prior Minutes Approval marker, dropping
+Compliance from 4 to 3 items and the taxonomy total from 44 to 43. **The Aug 28 sign-off was against
+v2's 9-domain structure and does not carry forward — a fresh Workstream A gate against the current
+43-item/10-domain structure is still needed**, and is the actual quality gate before trusting Stage
+2 output at any scale, separate from whether the taxonomy document itself parses cleanly.
 
-### Workstream A — Taxonomy Revision: v2 drafted and confirmed, August 27, 2026
+**Scripts, current inventory** (`E:/HospitalIntelligenceR/roles/minutes/scripts`; outputs in
+`E:/HospitalIntelligenceR/roles/minutes/outputs`, intermediate/working files in
+`outputs/working`; no script here depends on the `here` package or a top-level `data/` folder):
 
-`BoardDecisionTaxonomy.md` revised to v2 (currently a standalone draft,
-`BoardDecisionTaxonomy_v2_DRAFT.md`), implementing all 8 items from the Post-Review plan's
-Workstream A §3.1:
+- **`taxonomy_parse_v2.R`** — parses the taxonomy doc into `board_taxonomy_reference.rds` (plus
+  `board_taxonomy_procedural.rds`, `board_taxonomy_coding_rules.txt`). Rewritten Aug 31 for v3 (the
+  v2-only `sub_tier` column and its h3-splitting logic removed outright, since no v3 domain is
+  sub-tiered anymore); integrity check updated today to 43 items (was 44). **Not yet re-run since
+  today's edit** — `board_taxonomy_reference.rds` on disk may still reflect the 44-item version.
+- **`step0_extract_structure_REVISED.R`** — Stage 0 deterministic extraction (sections, subsections,
+  items, motions; `is_procedural_excluded`, `domain_hint`, `is_motion`, `is_bundled`,
+  `needs_narrative_split`, `word_count`). `PROCEDURAL_EXCLUDED_KEYWORDS` and `DOMAIN_KEYWORDS`
+  revised Aug 31 for v3 (In-Camera keywords restored to procedural exclusion; the old
+  `Governance_Compliance` `DOMAIN_KEYWORDS` key split into `Compliance`/`Oversight`; control-agency
+  terms — Ontario Health, LHIN, Ministry of Health, MOH — moved to Compliance; "Other Business"
+  removed from procedural exclusion; a dead standalone test harness removed). All `DOMAIN_KEYWORDS`
+  changes are **PROPOSED, not validated against the corpus.**
+- **`step0_batch_run.R`** — batch Stage 0 runner across the ~1000-meeting sample. Path handling
+  fixed Aug 31 (dropped `here::here()`; fixed a bug where it sourced the un-suffixed
+  `step0_extract_structure.R` instead of the real `step0_extract_structure_REVISED.R`); writes
+  `stage0_batch_units.csv` to `outputs/working/`, `stage0_batch_summary.csv` to `outputs/`
+  directly.
+- **`step2_classify_core.R`** (new today) — shared Stage 2 classification logic: the system prompt
+  (Coding Rule 2 quoted close to verbatim), the output schema, `classify_unit()` (one LLM call per
+  unit), and `expand_classification()` (turns one call's result into 1-2 output rows). Split into
+  its own file specifically so `step2_domain_match_poc_REVISED.R` and
+  `step2_review_single_meeting.R` can't drift on how a unit actually gets classified, the way
+  `DOMAIN_KEYWORDS` and the taxonomy doc once drifted on domain-name spelling.
+- **`step2_domain_match_poc_REVISED.R`** — the ~100-unit sample-based coverage/agreement test
+  against the keyword-hint baseline. Rewritten today to source the shared core, use the real folder
+  paths, and handle multi-domain long-format output (summary stats split explicitly into per-unit
+  numbers, filtered to `domain_rank == 1`, versus multi-domain-specific numbers). **Not yet re-run
+  since the rewrite.**
+- **`get_meeting_fulltext.R`** (new today) — helper: given a `meeting_id` (`FAC_YYYY-MM-DD`, e.g.
+  `952_2021-09-16`; FAC zero-padded to 3 digits), returns the matching row(s) — including
+  `full_text` — from `minutes_analytical_master.rds`. Always returns every match rather than
+  silently picking one, since a `meeting_id` can legitimately resolve to more than one document (a
+  same-day AGM stack — see Standing Dedup Design below).
+- **`step2_review_single_meeting.R`** (new today) — helper: given a `meeting_id`, extracts Stage 0
+  fresh from that meeting's own `full_text` (not the 1000-meeting sample, so it works for any real
+  meeting) and runs every unit through the shared Stage 2 classifier, for full-meeting-in-context
+  review. Procedural and near-empty units are shown in place (tagged, not sent to the LLM), not
+  hidden. Each matching document (in a same-day AGM stack) is processed separately, tagged with
+  `doc_index`/`filename`, rather than concatenating text across documents before extraction.
 
-1. **Oversight** added as a sub-tier of Governance & Compliance (not a standalone domain, per the
-   Post-Review plan's stated lean) — absorbs CEO/Chair reports, board education, and other
-   informational/monitoring activity previously ill-fitted into Executive Leadership's narrow
-   approval framing. 5 items, including a deliberate general catch-all item (confirmed by Skip).
-2. **Procedural marker rule** added (Coding Rule 3) — procedural units still never get a domain,
-   but should be explicitly tagged (`is_procedural = TRUE`) rather than silently dropped. A
-   canonical procedural-category reference table added at the document's end.
-3. **Committee-minutes-receipt rule** added (Coding Rule 1) — classify by the committee's own
-   subject-domain regardless of whether discussion is recorded.
-4. **In-Camera / Closed Meeting** added as a new item under Governance & Compliance → Oversight,
-   using a new "Flag-Only" Action Type (tracks frequency even when content is redacted/unknown).
-5. **Mandated Compliance Reports** (HSAA and similar) added under Governance & Compliance →
-   Oversight.
-6. **Cross-domain output capability** added as a general Stage 2 rule (Coding Rule 2) — corrected
-   same-day per Skip's direction after an initial draft wrongly attached fixed domain pairings to
-   specific taxonomy items. Corrected version: any two domains may co-occur for **any** unit if its
-   actual content independently, substantively supports both — capped at 2, gated by two guardrails
-   against becoming a general hedge. Not item-specific, and can't be: Stage 2 only matches domains,
-   specific items aren't matched until Stage 3. Accreditation and Redevelopment/Capital Projects are
-   documented as the real-world cases that motivated the rule, and are earmarked as source material
-   for Workstream C.2's few-shot examples — both now live as ordinary single-domain taxonomy rows.
-7. **Community Relations & Partnerships** added as a new 9th domain (confirmed by Skip) — three
-   items: Volunteer program governance, Committee liaison reports (routes unit 14 here, confirmed),
-   and **Partnerships reports and updates** (added per Skip's direction — Receive-Report /
-   Accountability / Ontario Health / LHINs).
-8. **Corporate/Constitutional domain-name canonicalization** documented as Coding Rule 4 — the fix
-   belongs in `DOMAIN_KEYWORDS` and other source files (the taxonomy doc's own heading was already
-   correctly spelled).
+**Multi-domain output (the workstream previously tracked as "Workstream B") is now built.** Coding
+Rule 2 — up to 2 domains per unit, decided from real content — is implemented as a single LLM call
+returning an array of 1-2 `{domain, confidence, rationale}` objects (the same one-shot,
+whole-domain-menu judgment the classifier already did, extended rather than redesigned), with
+validation against incoherent results (NONE alongside a real domain, duplicates, more than 2
+entries) that flags rather than silently accepts. Represented downstream as **multiple rows**
+(`domain_rank` 1 = primary, 2 = secondary), not extra columns — reasoning: Paper 2's "quantify board
+effort via domain" is a `group_by(domain)` operation that a long format makes trivial; the project
+already has a precedent for a non-unique key carrying real information (`unit_id` isn't globally
+unique either); and long, row-per-fact data is already this project's house style. Cost, made
+explicit rather than left implicit: row count no longer equals unit count — any script computing a
+unit-level count must dedupe on `unit_id` + `meeting_id` (or filter `domain_rank == 1`).
 
-All Skip-facing judgment calls in the draft (Oversight catch-all, Community Relations domain,
-Liaison Committee routing) reviewed and confirmed by Skip, August 27. **No open judgment calls
-remain in the document.**
+**Prompt-tuning (the workstream previously tracked as "Workstream C") is partially done.** Coding
+Rule 2 is quoted into `step2_classify_core.R`'s system prompt (per the taxonomy doc's own
+instruction that a local model responds more reliably to explicit prompt text than to a change
+implied by taxonomy structure). Coding Rule 3 doesn't need prompt text — procedural units are never
+sent to the LLM. **Coding Rule 1 (committee-minutes-receipt) is not yet in the prompt** — an open
+decision, not an oversight; worth resolving before the next real batch run.
 
-**Status as of Aug 28 — Workstream A gate CLOSED:**
-- ~~**Re-parse into `board_taxonomy_reference.rds`.**~~ **Done Aug 28** — new parser
-  (`taxonomy_parse_v2.R`; the old one was untraceable, not recovered). 45 items across 9 domains,
-  Sub-Tier column, Coding Rules, and Procedural Markers all parse cleanly. Two additional
-  conflicts surfaced during the accompanying script review and were resolved with Skip's
-  direction (In-Camera exclusion, domain-name canonicalization across all 9 domains) — see
-  `DomainMatchScriptsReview_2026-08-28.md` for full detail.
-- **Save v2 into the project and re-upload to project knowledge**, replacing v1 — still not done,
-  currently only exists as the delivered draft file, not yet a tracked project document.
-- ~~**Workstream A's actual gate.**~~ **Closed Aug 28.** Skip's sign-off against real flagged
-  sample rows from the 100-unit review is done — checked against the actual
-  `step2_domain_match_test_qwen3_32b.csv`, not just the taxonomy document's abstract reasoning.
-  Full findings in the "Update, August 28, 2026" block above and in
-  `DomainMatchScriptsReview_2026-08-28.md`. One follow-up surfaced, not blocking the gate: unit 17
-  / meeting 952_2021-09-16 has a Stage 0 heading/body mismatch worth a manual look (see Open Items).
-  **Workstream B (multi-domain output) and Workstream C (Coding Rules into the prompt) are now
-  cleared to start**, subject to the existing sequencing note (wait for the Lakeridge-triggered
-  master rebuild before re-running the 100-unit sample or the full-corpus run).
-- **`Community_Relations_Partnerships`'s `DOMAIN_KEYWORDS` entries are a first guess** (`VOLUNTEER`,
-  `LIAISON COMMITTEE`, `PARTNERSHIP`, `ONTARIO HEALTH`, `LHIN`), added Aug 28 alongside the domain
-  re-parse — not validated against the corpus, flagged for review same as any keyword-list
-  expansion.
-- **New standing convention, Aug 28:** any future citation of "unit N" from a Stage 2 sample must
-  include the `meeting_id` — `unit_id` resets per meeting (Stage 0 numbers each meeting's own units
-  starting at 1) and is not globally unique. A bare unit number is ambiguous on its own, confirmed
-  by checking this file's own citations against the real 100-unit CSV.
-
----
+**Not yet done:**
+- Fresh Workstream A sign-off against the current 43-item/10-domain structure.
+- Re-running `taxonomy_parse_v2.R` against the 43-item taxonomy (the on-disk `.rds` may be stale).
+- Re-running `step2_domain_match_poc_REVISED.R`'s sample test against the rebuilt multi-domain
+  schema — no real data yet on how often Coding Rule 2 actually fires, or whether the new
+  prompt/schema hold up even at 100-unit scale.
+- Testing `get_meeting_fulltext.R` / `step2_review_single_meeting.R` against a real `meeting_id`.
+- Corpus validation of `DOMAIN_KEYWORDS`'s proposed entries (see Open Items below).
+- Deciding whether to add Coding Rule 1 to the Stage 2 prompt.
+- Saving the taxonomy doc into the repo under its permanent name and re-uploading to project
+  knowledge — still only exists as a draft filename; Open Flag #7 (possible retitle away from
+  "Board Decision Taxonomy") in the doc itself is unresolved and would change the filename again if
+  settled.
+- Confirming the superseded two-pass TestCode files were archived under
+  `archive/two_pass_superseded/` per the original migration plan, and committed.
+- Deciding roadmap placement for "quantify board effort via domain × action-type × authority-tier"
+  — Paper 2 addition, new analytics-menu item, or standalone. Not blocking.
+- Sequencing any full-corpus Stage 2 run *after* the pending Lakeridge-triggered
+  `minutes_analytical_master.rds` rebuild, not before — otherwise validation runs against rows about
+  to be superseded.
 
 ## Standing Dedup Design (corpus-wide, applies beyond FAC 978)
 
@@ -942,46 +821,36 @@ remain in the document.**
 11. **Repository gap-hunt still in progress** (`FILE_INVENTORY_CHECK.md`) — one recovery confirmed
     (`minutes_analytical_master.R`); the Kingston/Geraldton/partnership-dedup script chain remains
     unaccounted-for in project knowledge and `RESOURCES.md`.
-12. ~~Re-parse `BoardDecisionTaxonomy.md` v2 into `board_taxonomy_reference.rds`~~ **Done Aug 28** —
-    new parser (`taxonomy_parse_v2.R`), old one untraceable/not recovered. See the Domain-Match
-    Funnel section above for the two additional conflicts (In-Camera, domain-name
-    canonicalization) found and resolved during the accompanying script review.
-    ~~**Still open: sign-off against real sample rows.**~~ **Done Aug 28** — see the "Update,
-    August 28" block near the top of this file. **Workstream A's gate is closed.**
-13. **Confirm physical TestCode migration into `E:/HospitalIntelligenceR/roles/minutes/`** per the
-    Migration Document — copy the ready-to-port scripts, archive superseded two-pass files under
-    `archive/two_pass_superseded/`, commit. Not yet confirmed done.
-14. **Sequence Workstream A's Step 3 (re-run the 100-unit sample) and Step 6 (full-corpus run) after
-    the pending Lakeridge-triggered master rebuild**, not before — otherwise validation runs against
-    `minutes_analytical_master.rds` rows that are about to be superseded.
-15. **Decide roadmap placement** for the "quantify board effort" domain-match workstream — Paper 2
-    addition, new analytics-menu item, or standalone. Not blocking, worth resolving before scope
-    grows further.
-16. **Re-upload revised `BoardDecisionTaxonomy.md` (v2) to project knowledge**, replacing v1, once
-    the re-parse (item 12) is confirmed working. Re-parse is done (Aug 28) and tested against the
-    project-knowledge draft copy; still needs a confirming run against the **authoritative saved
-    repo file** once Skip saves it under its permanent name. Currently only the draft file exists.
-17. **Adopt the three files delivered Aug 28** (`taxonomy_parse_v2.R`,
-    `step0_extract_structure_REVISED.R`, `step2_domain_match_poc_REVISED.R`) into
-    `E:/HospitalIntelligenceR/roles/minutes/`, replacing the pre-review copies — not yet confirmed
-    done (no client-side file access from this environment; provided as downloads).
-18. **Review/validate `Community_Relations_Partnerships`'s proposed `DOMAIN_KEYWORDS` entries**
-    against real corpus examples — added as a first guess Aug 28, not yet checked against actual
-    minutes text.
-19. **Unit 17 / meeting 952_2021-09-16, surfaced during the Aug 28 sign-off review:** the unit's
-    heading says "Resources Committee Draft Meeting Minutes" but the body text references
-    "Governance Committee Draft Meeting Minutes" — a heading/body mismatch that looks like a Stage
-    0 unit-boundary issue (possibly two adjacent agenda items merged into one unit), not a Stage 2
-    domain-assignment problem. Worth pulling the raw source document for this meeting before
-    assuming Coding Rule 1 resolves it correctly.
-20. **Executive Leadership → Oversight reclassification is now confirmed policy** (Skip, Aug 28):
-    pure CEO/Chair report-receipt content reclassifies out of Executive Leadership into Governance
-    & Compliance → Oversight even where the old (v1) classification wasn't `NONE` — e.g. a
-    President & CEO Report unit that was already correctly-ish tagged Executive Leadership under
-    v1 should now land in Oversight instead. This is a real behavior change from v1, confirmed
-    against three real examples (804_2012-10-03, 662_2025-09-02, 596_2017-10-05) during the sign-off
-    review — worth keeping in mind for Workstream B/C so this isn't mistaken for "no change needed"
-    on units that already had a non-NONE answer.
+12. **Fresh Workstream A sign-off needed against the current 43-item/10-domain taxonomy structure**
+    — the real quality gate. The Aug 28 sign-off was against v2's 9-domain structure and doesn't
+    carry forward.
+13. **Re-run `taxonomy_parse_v2.R`** against the 43-item taxonomy (today's Board meeting minutes
+    removal) — `board_taxonomy_reference.rds` on disk may still reflect the 44-item version.
+14. **Re-run `step2_domain_match_poc_REVISED.R`'s 100-unit sample test** against the rebuilt
+    multi-domain schema and the real folder paths — no data yet on how often Coding Rule 2 actually
+    fires, or whether the rewritten prompt/schema hold up even at this scale.
+15. **Test `get_meeting_fulltext.R` and `step2_review_single_meeting.R` against a real `meeting_id`**
+    — built today, not yet run against live data.
+16. **Decide whether to add Coding Rule 1 (committee-minutes-receipt) to the Stage 2 prompt** —
+    Coding Rule 2 is in; Rule 1 isn't yet, flagged as an open decision rather than an oversight.
+17. **Validate `DOMAIN_KEYWORDS`'s proposed entries against real corpus examples** — the
+    Compliance/Oversight split, `PHIPA`/`OHSA`/`MANDATED COMPLIANCE`, and the `ONTARIO HEALTH`/
+    `LHIN`/`MINISTRY OF HEALTH`/`MOH` move off `Community_Relations_Partnerships` are all
+    unvalidated. Two specifics worth checking first: the bare `"GOVERNANCE"` keyword (dropped, not
+    reassigned, during the Compliance/Oversight split — Skip's call whether to reassign it) and
+    `"MOH"`'s substring-collision risk (a 3-letter match against OCR'd text).
+18. **Sequence any full-corpus Stage 2 run after the pending Lakeridge-triggered
+    `minutes_analytical_master.rds` rebuild**, not before — otherwise validation runs against rows
+    about to be superseded.
+19. **Decide roadmap placement** for the "quantify board effort" domain-match workstream — Paper 2
+    addition, new analytics-menu item, or standalone. Not blocking.
+20. **Re-upload the taxonomy doc to project knowledge** — still only a draft filename
+    (`Ontario_Hospital_Board_Decision_Taxonomy_v3_DRAFT.md`); Open Flag #7 (possible retitle) in the
+    doc itself is unresolved and would change the filename again if settled.
+21. **Confirm the superseded two-pass TestCode files were archived** under
+    `archive/two_pass_superseded/` per the original migration plan, and committed — the working
+    scripts themselves are confirmed adopted (Skip has run them successfully), but this archival
+    step isn't separately confirmed.
 
 ## Engineering Principles — Minutes-Specific
 
